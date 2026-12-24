@@ -1,0 +1,2612 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Midnight Dolce - スイーツ＆バー・マージ</title>
+  <meta name="description" content="ケーキ・フルーツ・お酒をくっつけて特製ホールケーキを目指す夜のラウンジ風マージパズル！" />
+  <meta property="og:title" content="Midnight Dolce - スイーツ＆バー・マージ" />
+  <meta property="og:description" content="ケーキ・フルーツ・お酒をくっつけて特製ホールケーキを目指す夜のラウンジ風マージパズル！" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ja_JP" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="theme-color" content="#14081e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+  <!-- Tone.js for procedural lounge sound effects -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    :root {
+      --bg-deep: #14081e;
+      --bg-mid: #281038;
+      --bg-warm: #4c233a;
+      --gold-light: #ffe8a3;
+      --gold-mid: #f4b942;
+      --gold-dark: #c9821e;
+      --rose-light: #ff9ebb;
+      --rose-dark: #b51756;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Zen Maru Gothic", system-ui, -apple-system, sans-serif;
+      color: #fff6ec;
+      background: radial-gradient(circle at 20% 15%, #5b2c43 0%, #2a1138 45%, #12061c 100%);
+    }
+
+    .font-display {
+      font-family: "Playfair Display", Georgia, serif;
+    }
+
+    /* Ambient lounge bokeh background */
+    #bokeh-layer {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .bokeh-dot {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(18px);
+      opacity: 0.28;
+      animation: floatBokeh linear infinite;
+    }
+
+    @keyframes floatBokeh {
+      0% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-28px) scale(1.08); }
+      100% { transform: translateY(0) scale(1); }
+    }
+
+    /* Main app wrapper */
+    #app-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100dvh;
+      max-width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: max(0.5rem, env(safe-area-inset-top)) 0.65rem max(0.6rem, env(safe-area-inset-bottom));
+    }
+
+    @media (max-width: 639px) {
+      /* Leave comfortable clearance above the mobile floating Gemini button when embedded */
+      html.in-embed #app-shell {
+        padding-bottom: max(4.25rem, calc(2.75rem + env(safe-area-inset-bottom)));
+      }
+    }
+
+    .lounge-card {
+      background: linear-gradient(180deg, rgba(44, 18, 56, 0.84), rgba(22, 9, 34, 0.9));
+      border: 1px solid rgba(255, 224, 178, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 18px rgba(8, 2, 14, 0.45);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    /* Glass canvas outer frame */
+    #canvas-frame {
+      position: relative;
+      border-radius: 26px;
+      padding: 4px;
+      background: linear-gradient(160deg, rgba(255, 232, 182, 0.65), rgba(255, 165, 196, 0.35), rgba(255, 224, 150, 0.55));
+      box-shadow: 0 16px 40px rgba(8, 2, 16, 0.65), 0 0 28px rgba(244, 185, 66, 0.16);
+      transition: box-shadow 0.3s ease;
+    }
+
+    #canvas-frame.fever-active {
+      box-shadow: 0 16px 44px rgba(244, 185, 66, 0.42), 0 0 38px rgba(255, 224, 102, 0.55);
+    }
+
+    #canvas-frame.glass-shake {
+      animation: glassShake 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes glassShake {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+      18% { transform: translate3d(-7px, -4px, 0) rotate(-1.8deg); }
+      36% { transform: translate3d(7px, 2px, 0) rotate(1.8deg); }
+      54% { transform: translate3d(-5px, -2px, 0) rotate(-1.1deg); }
+      72% { transform: translate3d(4px, 1px, 0) rotate(0.9deg); }
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 22px;
+      background: linear-gradient(180deg, #270f3a 0%, #1c0a2b 58%, #160722 100%);
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Overlay panels */
+    .overlay-panel {
+      background: radial-gradient(circle at 50% 22%, rgba(56, 22, 74, 0.94), rgba(20, 7, 32, 0.96));
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      overflow-y: auto;
+    }
+
+    /* Styled game buttons */
+    .btn-gold {
+      background: linear-gradient(180deg, #ffe79e 0%, #f4b942 52%, #d88f22 100%);
+      color: #2b1320;
+      border: 1.5px solid rgba(255, 250, 224, 0.9);
+      box-shadow: 0 5px 0 #8f5310, 0 10px 22px rgba(244, 185, 66, 0.35), inset 0 2px 1px rgba(255, 255, 255, 0.65);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+      cursor: pointer;
+    }
+    .btn-gold:hover { filter: brightness(1.05); }
+    .btn-gold:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #8f5310, 0 4px 10px rgba(244, 185, 66, 0.25);
+    }
+
+    .btn-rose {
+      background: linear-gradient(180deg, #ff7aa8 0%, #d6336c 58%, #a61e4d 100%);
+      color: #fff7fa;
+      border: 1px solid rgba(255, 214, 228, 0.65);
+      box-shadow: 0 4px 0 #661030, 0 8px 18px rgba(214, 51, 108, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-rose:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #661030;
+    }
+    .btn-rose:disabled {
+      opacity: 0.42;
+      filter: grayscale(0.45);
+      cursor: not-allowed;
+      box-shadow: 0 2px 0 rgba(50, 12, 26, 0.6);
+    }
+
+    .btn-glass {
+      background: linear-gradient(180deg, rgba(64, 32, 82, 0.9), rgba(34, 15, 48, 0.94));
+      color: #fff0e2;
+      border: 1px solid rgba(255, 224, 178, 0.35);
+      box-shadow: 0 4px 0 rgba(14, 5, 22, 0.9), 0 6px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-glass:hover {
+      background: linear-gradient(180deg, rgba(82, 42, 104, 0.92), rgba(44, 20, 62, 0.95));
+    }
+    .btn-glass:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(14, 5, 22, 0.9);
+    }
+
+    /* Fever gauge */
+    .fever-track {
+      background: rgba(12, 4, 20, 0.78);
+      border: 1px solid rgba(255, 224, 160, 0.32);
+      overflow: hidden;
+    }
+    .fever-fill {
+      background: linear-gradient(90deg, #ff7aa8, #ffd166, #fff3b0);
+      transition: width 0.18s ease-out;
+    }
+    .fever-fill.active {
+      background: linear-gradient(90deg, #ffe066, #ffffff, #ffd43b, #ff8fab);
+      background-size: 200% 100%;
+      animation: shimmer 0.9s linear infinite;
+    }
+    @keyframes shimmer {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    /* Score bump */
+    @keyframes scoreBump {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.16); color: #ffe066; }
+      100% { transform: scale(1); }
+    }
+    .score-bump {
+      animation: scoreBump 0.24s ease-out;
+    }
+
+    /* Difficulty selector pills */
+    .diff-group {
+      background: rgba(14, 6, 22, 0.72);
+      border: 1px solid rgba(255, 224, 178, 0.28);
+    }
+    .diff-btn {
+      color: rgba(255, 240, 220, 0.68);
+      border: 1px solid transparent;
+      transition: all 0.16s ease;
+      cursor: pointer;
+    }
+    .diff-btn:hover {
+      color: #fff5e8;
+    }
+    .diff-btn.active[data-diff="normal"] {
+      background: linear-gradient(180deg, #ffe28a, #e5a93c);
+      color: #2b1320;
+      border-color: rgba(255, 250, 220, 0.85);
+      box-shadow: 0 2px 10px rgba(244, 185, 66, 0.35);
+    }
+    .diff-btn.active[data-diff="hard"] {
+      background: linear-gradient(180deg, #ff8fab, #d6336c);
+      color: #fff8fb;
+      border-color: rgba(255, 220, 232, 0.8);
+      box-shadow: 0 2px 10px rgba(214, 51, 108, 0.45);
+    }
+    .diff-btn.active[data-diff="master"] {
+      background: linear-gradient(180deg, #c084fc, #7e22ce);
+      color: #fdf4ff;
+      border-color: rgba(243, 217, 250, 0.8);
+      box-shadow: 0 2px 10px rgba(168, 85, 247, 0.45);
+    }
+
+    /* Toast notification */
+    #toast {
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    #toast.hidden-toast {
+      opacity: 0;
+      transform: translate(-50%, -10px) scale(0.95);
+    }
+    #toast.show-toast {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    /* Evolution strip item */
+    .evo-mini {
+      transition: opacity 0.2s ease, transform 0.2s ease, filter 0.2s ease;
+    }
+    .evo-mini.locked {
+      opacity: 0.34;
+      filter: grayscale(0.55) brightness(0.75);
+    }
+    .evo-mini.latest {
+      transform: scale(1.16);
+      filter: drop-shadow(0 0 6px rgba(255, 224, 102, 0.85));
+    }
+
+    /* Desktop side panel row */
+    .evo-row.locked {
+      opacity: 0.42;
+    }
+    .evo-row.latest {
+      background: rgba(255, 214, 102, 0.14);
+      border-color: rgba(255, 224, 130, 0.45);
+    }
+  </style>
+  <script>
+    // Apply extra bottom margin only when previewed inside Gemini (iframe or embed host)
+    try {
+      const h = location.hostname || '';
+      const isEmbed = window.self !== window.top || location.protocol !== 'https:' || /usercontent\.goog|googleusercontent|gemini\.google\.com/i.test(h);
+      if (isEmbed) document.documentElement.classList.add('in-embed');
+    } catch (_) {
+      document.documentElement.classList.add('in-embed');
+    }
+  </script>
+</head>
+<body>
+  <!-- Soft floating ambient bokeh -->
+  <div id="bokeh-layer" aria-hidden="true"></div>
+
+  <!-- Main Responsive Container -->
+  <div id="app-shell">
+    <div class="w-full max-w-[440px] lg:max-w-[700px] h-full flex flex-col gap-1.5 sm:gap-2">
+
+      <!-- Header Bar -->
+      <header class="w-full flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 pt-0.5">
+        <!-- Brand & Fever Gauge -->
+        <div class="min-w-0 flex-1 flex flex-col gap-1">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="font-display italic font-bold text-base sm:text-xl tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-rose-200 to-amber-300 truncate">
+              Midnight Dolce
+            </span>
+            <button id="header-diff-badge" type="button" title="難易度を変更" class="inline-block text-[9px] sm:text-[10px] font-black px-1.5 sm:px-2 py-0.5 rounded-full bg-rose-400/20 border border-rose-200/40 text-rose-200 whitespace-nowrap shrink-0 cursor-pointer hover:brightness-110">
+              辛口 HARD
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] sm:text-[11px] font-bold text-amber-200/90 whitespace-nowrap">✨ フィーバー</span>
+            <div class="fever-track h-2 sm:h-2.5 flex-1 max-w-[110px] sm:max-w-[140px] rounded-full">
+              <div id="fever-fill" class="fever-fill h-full w-0 rounded-full"></div>
+            </div>
+            <span id="fever-badge" class="hidden text-[9px] sm:text-[10px] font-black px-1.5 py-0.2 rounded-full bg-amber-300 text-rose-950 shadow">x2</span>
+          </div>
+        </div>
+
+        <!-- Score, Best, Next -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="lounge-card rounded-2xl px-2.5 sm:px-3 py-1 text-center min-w-[66px] sm:min-w-[80px]">
+            <div class="text-[8px] sm:text-[9px] font-bold tracking-wider text-amber-200/75 leading-tight">SCORE</div>
+            <div id="score-val" class="text-xs sm:text-base font-black text-white leading-tight tabular-nums">0</div>
+          </div>
+
+          <div class="lounge-card rounded-2xl px-2.5 sm:px-3 py-1 text-center min-w-[66px] sm:min-w-[80px]">
+            <div class="text-[8px] sm:text-[9px] font-bold tracking-wider text-amber-200/75 leading-tight">BEST</div>
+            <div id="best-val" class="text-xs sm:text-base font-black text-amber-200 leading-tight tabular-nums">0</div>
+          </div>
+
+          <div class="lounge-card rounded-2xl px-1.5 sm:px-2 py-1 flex flex-col items-center justify-center w-[46px] sm:w-[56px]">
+            <div class="text-[8px] sm:text-[9px] font-bold tracking-wider text-amber-200/75 leading-none mb-0.5">NEXT</div>
+            <canvas id="next-canvas" width="32" height="32" class="w-[28px] h-[28px] sm:w-[32px] sm:h-[32px] block"></canvas>
+          </div>
+        </div>
+      </header>
+
+      <!-- Middle Stage: Canvas + Desktop Menu Sidebar -->
+      <main class="w-full flex-1 min-h-0 flex items-center justify-center gap-3">
+        <!-- Responsive Canvas Stage Wrapper -->
+        <div id="stage-container" class="flex-1 h-full min-h-0 flex items-center justify-center">
+          <div id="canvas-frame">
+            <canvas id="game-canvas" aria-label="Midnight Dolce ゲーム画面"></canvas>
+
+            <!-- Floating Toast Notification -->
+            <div id="toast" class="hidden-toast absolute top-3 left-1/2 z-30 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full lounge-card border-amber-200/50 text-[11px] sm:text-xs font-black text-amber-100 whitespace-nowrap shadow-xl">
+              <span id="toast-icon">🥂</span>
+              <span id="toast-text">ほろよいフィーバー！</span>
+            </div>
+
+            <!-- Start Overlay -->
+            <div id="start-overlay" class="overlay-panel absolute inset-[4px] rounded-[22px] z-20 flex flex-col items-center justify-center p-4 sm:p-5 text-center">
+              <div class="text-[10px] sm:text-xs font-bold tracking-[0.26em] text-amber-300/90 mb-0.5">SWEETS &amp; BAR MERGE</div>
+              <h1 class="font-display italic font-bold text-3xl sm:text-4xl text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-rose-200 to-amber-300 drop-shadow mb-2">
+                Midnight Dolce
+              </h1>
+
+              <p class="text-xs sm:text-sm text-rose-100/90 leading-relaxed max-w-[280px] mb-3">
+                同じフルーツ・スイーツ・お酒をくっつけて<br />
+                憧れの<span class="text-amber-300 font-bold">特製ホールケーキ</span>を目指そう！
+              </p>
+
+              <!-- Mini preview emblem row -->
+              <div class="flex items-center justify-center gap-2 mb-3.5">
+                <canvas class="intro-icon" data-tier="1" width="34" height="34"></canvas>
+                <span class="text-amber-200/60 text-xs font-bold">→</span>
+                <canvas class="intro-icon" data-tier="5" width="38" height="38"></canvas>
+                <span class="text-amber-200/60 text-xs font-bold">→</span>
+                <canvas class="intro-icon" data-tier="7" width="40" height="40"></canvas>
+                <span class="text-amber-200/60 text-xs font-bold">→</span>
+                <canvas class="intro-icon" data-tier="9" width="44" height="44"></canvas>
+              </div>
+
+              <!-- Difficulty Selector -->
+              <div class="w-full max-w-[276px] mb-3">
+                <div class="diff-group grid grid-cols-3 gap-1 p-1 rounded-full">
+                  <button type="button" class="diff-btn rounded-full py-1.5 text-xs font-black" data-diff="normal">甘口</button>
+                  <button type="button" class="diff-btn active rounded-full py-1.5 text-xs font-black" data-diff="hard">辛口 🔥</button>
+                  <button type="button" class="diff-btn rounded-full py-1.5 text-xs font-black" data-diff="master">極辛 😈</button>
+                </div>
+                <div id="diff-desc" class="text-[10px] sm:text-[11px] font-bold text-rose-200/95 mt-1.5 min-h-[16px]">
+                  狭いグラス・氷キューブ・5.5秒制限・×1.5
+                </div>
+              </div>
+
+              <div class="lounge-card rounded-2xl px-3.5 py-2 text-[11px] sm:text-xs text-amber-50/90 space-y-1 mb-4 w-full max-w-[276px] text-left">
+                <div class="flex items-center gap-2"><span>👆</span><span>左右に動かして離すとグラスにドロップ</span></div>
+                <div id="tip-line-2" class="flex items-center gap-2"><span>🧊</span><span><b class="text-cyan-200">氷</b>は隣でマージすると溶ける（お酒なら一撃！）</span></div>
+                <div class="flex items-center gap-2"><span>🥂</span><span>フィーバーで<b class="text-amber-200">スコア2倍</b>＆氷も溶かせる！</span></div>
+              </div>
+
+              <button id="btn-start" type="button" class="btn-gold rounded-full px-8 py-2.5 sm:py-3 text-base sm:text-lg font-black tracking-wide">
+                開店する ✨
+              </button>
+            </div>
+
+            <!-- Game Over Overlay -->
+            <div id="gameover-overlay" class="overlay-panel hidden absolute inset-[4px] rounded-[22px] z-20 flex flex-col items-center justify-center p-4 sm:p-5 text-center">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-xs font-bold tracking-[0.2em] text-rose-300">LAST ORDER</span>
+                <span id="go-diff-badge" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-400/20 border border-rose-200/40 text-rose-200">辛口 HARD</span>
+              </div>
+              <h2 class="text-2xl sm:text-3xl font-black text-amber-100 mb-3">お会計タイム 🌙</h2>
+
+              <div class="lounge-card rounded-2xl p-4 w-full max-w-[260px] mb-3.5 space-y-2.5">
+                <div class="flex items-baseline justify-between">
+                  <span class="text-xs text-amber-100/80 font-bold">今回のスコア</span>
+                  <span id="go-score" class="text-2xl font-black text-amber-300 tabular-nums">0</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                  <span class="text-xs text-amber-100/80 font-bold">ハイスコア</span>
+                  <span id="go-best" class="text-base font-black text-white tabular-nums">0</span>
+                </div>
+                <div id="go-new-record" class="hidden py-1 px-3 rounded-full bg-amber-400/20 border border-amber-300/50 text-[11px] font-black text-amber-200">
+                  🎉 NEW RECORD!
+                </div>
+                <div class="pt-2 border-t border-amber-200/20 flex items-center justify-between gap-2">
+                  <span class="text-xs text-amber-100/80 font-bold">最高メニュー</span>
+                  <div class="flex items-center gap-2">
+                    <canvas id="go-max-icon" width="56" height="56" class="w-10 h-10 block"></canvas>
+                    <span id="go-max-name" class="text-xs sm:text-sm font-black text-amber-100">チェリー</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="diff-group grid grid-cols-3 gap-1 p-1 rounded-full w-full max-w-[240px] mb-3.5">
+                <button type="button" class="diff-btn rounded-full py-1 text-[11px] font-black" data-diff="normal">甘口</button>
+                <button type="button" class="diff-btn active rounded-full py-1 text-[11px] font-black" data-diff="hard">辛口 🔥</button>
+                <button type="button" class="diff-btn rounded-full py-1 text-[11px] font-black" data-diff="master">極辛 😈</button>
+              </div>
+
+              <button id="btn-retry" type="button" class="btn-gold rounded-full px-8 py-2.5 sm:py-3 text-base font-black tracking-wide">
+                もういちど遊ぶ 🥂
+              </button>
+            </div>
+
+            <!-- Reset / Difficulty Switch Confirmation Overlay -->
+            <div id="reset-overlay" class="overlay-panel hidden absolute inset-[4px] rounded-[22px] z-25 flex flex-col items-center justify-center p-5 text-center">
+              <div class="text-2xl mb-1">🍸</div>
+              <h3 class="text-lg sm:text-xl font-black text-amber-100 mb-1">グラスを交換しますか？</h3>
+              <p class="text-xs text-rose-100/80 mb-3.5">難易度を選んで最初からやり直せます</p>
+
+              <div class="diff-group grid grid-cols-3 gap-1 p-1 rounded-full w-full max-w-[240px] mb-4">
+                <button type="button" class="diff-btn rounded-full py-1.5 text-xs font-black" data-diff="normal">甘口</button>
+                <button type="button" class="diff-btn active rounded-full py-1.5 text-xs font-black" data-diff="hard">辛口 🔥</button>
+                <button type="button" class="diff-btn rounded-full py-1.5 text-xs font-black" data-diff="master">極辛 😈</button>
+              </div>
+
+              <div class="flex items-center gap-2.5">
+                <button id="btn-reset-cancel" type="button" class="btn-glass rounded-full px-5 py-2 text-xs sm:text-sm font-bold">
+                  つづける
+                </button>
+                <button id="btn-reset-confirm" type="button" class="btn-gold rounded-full px-5 py-2 text-xs sm:text-sm font-black">
+                  やり直す ✨
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Desktop Evolution Menu Panel -->
+        <aside class="hidden lg:flex flex-col w-[228px] h-full max-h-[590px] lounge-card rounded-3xl p-3.5 shrink-0">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-display italic font-bold text-base text-amber-200">Menu List</span>
+            <span class="text-[10px] font-bold text-rose-200/80">全10種</span>
+          </div>
+          <div id="desktop-evo-list" class="flex-1 flex flex-col justify-between gap-1 overflow-y-auto pr-0.5"></div>
+          <div class="mt-2 pt-2 border-t border-amber-200/15 text-[11px] text-amber-100/75 leading-snug">
+            <b class="text-amber-200">Tip:</b> 🎂同士を合わせると<br />大ボーナス＆グラスすっきり！<br />
+            <span id="desktop-ice-tip" class="text-cyan-200/90 block mt-0.5">🧊 氷は隣でマージして溶かそう（お酒なら一撃！）</span>
+            <span class="text-[10px] text-rose-200/75 block mt-0.5">操作: ←→ / A・D / マウス、Spaceで落下</span>
+          </div>
+        </aside>
+      </main>
+
+      <!-- Action Buttons Row (placed above evolution strip so it stays well clear of the bottom-center) -->
+      <footer class="flex items-center justify-between sm:justify-center gap-2 sm:gap-3 w-full py-0.5 shrink-0">
+        <button id="btn-shake" type="button" class="btn-rose rounded-full px-4 sm:px-5 py-2 text-xs sm:text-sm font-black flex items-center gap-1.5">
+          <span>🍸 シェイク</span>
+          <span id="shake-count" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded-full bg-black/30 text-[11px] font-black">1</span>
+        </button>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button id="btn-sound" type="button" class="btn-glass rounded-full px-3 sm:px-4 py-2 text-xs sm:text-sm font-bold flex items-center gap-1.5" aria-label="サウンド切替">
+            <span id="sound-icon">🔊</span>
+            <span class="hidden sm:inline" id="sound-label">音 ON</span>
+          </button>
+
+          <button id="btn-reset" type="button" class="btn-glass rounded-full px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold flex items-center gap-1">
+            <span>↻</span>
+            <span>リセット</span>
+          </button>
+        </div>
+      </footer>
+
+      <!-- Mobile Compact Evolution Strip (visual reference only, acts as extra buffer at bottom) -->
+      <div class="flex lg:hidden items-center justify-between lounge-card rounded-full px-2 py-1 shrink-0 overflow-hidden" id="mobile-evo-strip" aria-label="進化メニュー一覧"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+         1. CONSTANTS, PHYSICS & DIFFICULTY PRESETS
+      ===================================================================== */
+      const WORLD_W = 400;
+      const WORLD_H = 560;
+
+      const GLASS = {
+        left: 42,
+        right: 358,
+        top: 66,
+        bottom: 542,
+        dropY: 40,
+        dangerY: 128,
+        cornerR: 26
+      };
+
+      const PHYSICS = {
+        gravity: 1120,
+        substeps: 8,
+        restitution: 0.24,
+        friction: 0.06,
+        linearDamping: 0.996,
+        angularDamping: 0.985,
+        dropCooldown: 0.36,
+        dangerLimit: 1.5,
+        keyMoveSpeed: 310
+      };
+
+      const FEVER_DURATION = 9.0;
+      const STORAGE_BEST_KEY = 'midnight_dolce_best_v1';
+      const ICE_TIER = -1;
+      const ICE_DEF = { radius: 26, points: 100 };
+
+      // 3 cocktail-inspired difficulty presets (default: hard)
+      const DIFFICULTIES = {
+        normal: {
+          id: 'normal',
+          label: '甘口',
+          sub: 'NORMAL',
+          badgeClass: 'bg-amber-300/20 border-amber-200/40 text-amber-200',
+          glassLeft: 18,
+          glassRight: 382,
+          dangerY: 112,
+          dangerLimit: 2.2,
+          restitution: 0.14,
+          friction: 0.11,
+          guideMode: 'full',
+          iceEvery: 0,
+          iceHp: 0,
+          feverMeltsAllIce: true,
+          autoDropTime: 0,
+          aimSwayAmp: 0,
+          aimSwaySpeed: 0,
+          startShakes: 2,
+          maxShakes: 3,
+          feverGivesShake: true,
+          feverChargeMult: 1.0,
+          feverDuration: FEVER_DURATION,
+          scoreMult: 1.0,
+          heavySpawns: false,
+          storageKey: STORAGE_BEST_KEY,
+          desc: 'ゆったり楽しめるいつものグラス（氷なし）',
+          tip2: '<span>🥂</span><span>お酒を作ると<b class="text-amber-200">ほろよいゲージ</b>急上昇！</span>'
+        },
+        hard: {
+          id: 'hard',
+          label: '辛口',
+          sub: 'HARD',
+          badgeClass: 'bg-rose-400/20 border-rose-200/40 text-rose-200',
+          glassLeft: 42,
+          glassRight: 358,
+          dangerY: 128,
+          dangerLimit: 1.5,
+          restitution: 0.24,
+          friction: 0.06,
+          guideMode: 'short',
+          iceEvery: 6,
+          iceHp: 2,
+          feverMeltsAllIce: true,
+          autoDropTime: 5.5,
+          aimSwayAmp: 0,
+          aimSwaySpeed: 0,
+          startShakes: 1,
+          maxShakes: 2,
+          feverGivesShake: false,
+          feverChargeMult: 0.65,
+          feverDuration: 6.5,
+          scoreMult: 1.5,
+          heavySpawns: true,
+          storageKey: 'midnight_dolce_best_hard_v1',
+          desc: '狭いグラス・氷キューブ・5.5秒制限・×1.5',
+          tip2: '<span>🧊</span><span><b class="text-cyan-200">氷</b>は隣でマージすると溶ける（お酒なら一撃！）</span>'
+        },
+        master: {
+          id: 'master',
+          label: '極辛',
+          sub: 'MASTER',
+          badgeClass: 'bg-purple-400/25 border-purple-200/45 text-purple-200',
+          glassLeft: 56,
+          glassRight: 344,
+          dangerY: 140,
+          dangerLimit: 1.15,
+          restitution: 0.30,
+          friction: 0.04,
+          guideMode: 'none',
+          iceEvery: 4,
+          iceHp: 2,
+          feverMeltsAllIce: false,
+          autoDropTime: 3.8,
+          aimSwayAmp: 13,
+          aimSwaySpeed: 3.1,
+          startShakes: 0,
+          maxShakes: 1,
+          feverGivesShake: false,
+          feverChargeMult: 0.5,
+          feverDuration: 5.0,
+          scoreMult: 2.0,
+          heavySpawns: true,
+          storageKey: 'midnight_dolce_best_master_v1',
+          desc: '極細グラス・ガイドなし・ゆらぎ・シェイク0・×2.0',
+          tip2: '<span>😈</span><span>3.8秒自動落下＆<b class="text-purple-200">ゆらぎ</b>＋4回ごとに氷！</span>'
+        }
+      };
+
+      // 10 distinct tiers balancing fruits, cakes, and alcoholic drinks
+      const ITEMS = [
+        { name: 'チェリー', radius: 17, points: 10, fever: 6, isDrink: false, bg1: '#ff6b8b', bg2: '#881337', rim: '#fda4af', spark: '#fb7185' },
+        { name: 'イチゴ', radius: 22, points: 25, fever: 8, isDrink: false, bg1: '#ff8fa3', bg2: '#be123c', rim: '#fecdd3', spark: '#ff6b81' },
+        { name: 'レモン', radius: 27, points: 50, fever: 10, isDrink: false, bg1: '#fef08a', bg2: '#ca8a04', rim: '#fef9c3', spark: '#fde047' },
+        { name: 'ピーチ', radius: 33, points: 90, fever: 12, isDrink: false, bg1: '#fdba74', bg2: '#c2410c', rim: '#ffedd5', spark: '#fb923c' },
+        { name: 'カップケーキ', radius: 39, points: 150, fever: 15, isDrink: false, bg1: '#d8b4fe', bg2: '#6b21a8', rim: '#f3e8ff', spark: '#c084fc' },
+        { name: 'カクテル', radius: 45, points: 240, fever: 26, isDrink: true, bg1: '#5eead4', bg2: '#0f766e', rim: '#ccfbf1', spark: '#2dd4bf' },
+        { name: '赤ワイン', radius: 51, points: 360, fever: 30, isDrink: true, bg1: '#f43f5e', bg2: '#4c0519', rim: '#fda4af', spark: '#e11d48' },
+        { name: 'ショートケーキ', radius: 58, points: 520, fever: 24, isDrink: false, bg1: '#fef3c7', bg2: '#92400e', rim: '#fffbeb', spark: '#fcd34d' },
+        { name: 'シャンパン', radius: 66, points: 750, fever: 38, isDrink: true, bg1: '#fde68a', bg2: '#a16207', rim: '#fef9c3', spark: '#fbbf24' },
+        { name: '特製ホールケーキ', radius: 75, points: 1200, fever: 50, isDrink: false, bg1: '#f9a8d4', bg2: '#831843', rim: '#fde68a', spark: '#ffe066' }
+      ];
+
+      function getDiff() {
+        return DIFFICULTIES[state.difficultyId] || DIFFICULTIES.hard;
+      }
+
+      function getItemRadius(tier) {
+        return tier === ICE_TIER ? ICE_DEF.radius : ITEMS[tier].radius;
+      }
+
+      /* =====================================================================
+         2. SOUND ENGINE (Tone.js procedural lounge chimes & clinks)
+      ===================================================================== */
+      class SoundEngine {
+        constructor() {
+          this.enabled = true;
+          this.ready = false;
+          this.initialized = false;
+        }
+
+        init() {
+          if (this.initialized) {
+            try {
+              if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+                Tone.context.resume();
+              }
+            } catch (_) {}
+            return;
+          }
+          this.initialized = true;
+          if (typeof Tone === 'undefined') return;
+          try {
+            Tone.start();
+            this.chimeSynth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'triangle' },
+              envelope: { attack: 0.008, decay: 0.22, sustain: 0.04, release: 0.45 }
+            }).toDestination();
+            this.chimeSynth.volume.value = -10;
+
+            this.clinkSynth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'sine' },
+              envelope: { attack: 0.004, decay: 0.16, sustain: 0.01, release: 0.35 }
+            }).toDestination();
+            this.clinkSynth.volume.value = -12;
+
+            this.dropSynth = new Tone.MembraneSynth({
+              pitchDecay: 0.025,
+              octaves: 2.2,
+              envelope: { attack: 0.005, decay: 0.09, sustain: 0, release: 0.08 }
+            }).toDestination();
+            this.dropSynth.volume.value = -16;
+
+            this.ready = true;
+          } catch (_) {
+            this.ready = false;
+          }
+        }
+
+        toggle() {
+          this.enabled = !this.enabled;
+          if (this.enabled) this.init();
+          return this.enabled;
+        }
+
+        playDrop() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            this.dropSynth.triggerAttackRelease('G3', '32n');
+          } catch (_) {}
+        }
+
+        playMerge(tier, combo = 1, isDrink = false) {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const scale = ['C4', 'D4', 'E4', 'G4', 'A4', 'C5', 'D5', 'E5', 'G5', 'C6'];
+            const idx = Math.min(scale.length - 1, tier + Math.min(3, Math.max(0, combo - 1)));
+            const now = Tone.now();
+            this.chimeSynth.triggerAttackRelease(scale[idx], '8n', now);
+            if (isDrink) {
+              this.clinkSynth.triggerAttackRelease(['C6', 'G6'], '16n', now + 0.03);
+            }
+          } catch (_) {}
+        }
+
+        playShake() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const now = Tone.now();
+            ['E5', 'G5', 'B5', 'D6'].forEach((n, i) => {
+              this.clinkSynth.triggerAttackRelease(n, '32n', now + i * 0.055);
+            });
+          } catch (_) {}
+        }
+
+        playFever() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const now = Tone.now();
+            ['C5', 'E5', 'G5', 'B5', 'C6'].forEach((n, i) => {
+              this.chimeSynth.triggerAttackRelease(n, '8n', now + i * 0.065);
+            });
+          } catch (_) {}
+        }
+
+        playGrandFinale() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const now = Tone.now();
+            ['C5', 'E5', 'G5', 'C6', 'E6', 'G6'].forEach((n, i) => {
+              this.chimeSynth.triggerAttackRelease(n, '4n', now + i * 0.075);
+              this.clinkSynth.triggerAttackRelease(n, '8n', now + i * 0.075 + 0.02);
+            });
+          } catch (_) {}
+        }
+
+        playGameOver() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const now = Tone.now();
+            ['A4', 'G4', 'E4', 'C4'].forEach((n, i) => {
+              this.chimeSynth.triggerAttackRelease(n, '4n', now + i * 0.13);
+            });
+          } catch (_) {}
+        }
+
+        playIce(melted) {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const now = Tone.now();
+            if (melted) {
+              this.clinkSynth.triggerAttackRelease(['E6', 'A6', 'C7'], '16n', now);
+            } else {
+              this.clinkSynth.triggerAttackRelease('D7', '32n', now);
+            }
+          } catch (_) {}
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      /* =====================================================================
+         3. CANVAS VECTOR ILLUSTRATION HELPERS
+      ===================================================================== */
+      function roundRectPath(ctx, x, y, w, h, r) {
+        const rad = Math.min(r, w * 0.5, h * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
+      }
+
+      function drawItem(ctx, tier, r, timeSec = 0, hp = 2) {
+        if (tier === ICE_TIER) {
+          drawIceCube(ctx, r, hp, timeSec);
+          return;
+        }
+        const def = ITEMS[tier];
+        if (!def) return;
+
+        ctx.save();
+
+        // Glossy jewel orb base
+        const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.08, 0, 0, r);
+        grad.addColorStop(0, def.bg1);
+        grad.addColorStop(0.75, def.bg2);
+        grad.addColorStop(1, '#1e0826');
+
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Subtle rim glow
+        ctx.lineWidth = Math.max(1.2, r * 0.07);
+        ctx.strokeStyle = def.rim;
+        ctx.globalAlpha = 0.82;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Top glossy crescent highlight
+        ctx.beginPath();
+        ctx.ellipse(0, -r * 0.52, r * 0.58, r * 0.24, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.fill();
+
+        // Draw specific tier illustration centered inside orb
+        switch (tier) {
+          case 0: drawCherry(ctx, r); break;
+          case 1: drawStrawberry(ctx, r); break;
+          case 2: drawLemon(ctx, r); break;
+          case 3: drawPeach(ctx, r); break;
+          case 4: drawCupcake(ctx, r); break;
+          case 5: drawCocktail(ctx, r); break;
+          case 6: drawRedWine(ctx, r); break;
+          case 7: drawShortcake(ctx, r); break;
+          case 8: drawChampagne(ctx, r, timeSec); break;
+          case 9: drawWholeCake(ctx, r, timeSec); break;
+        }
+
+        ctx.restore();
+      }
+
+      function drawCherry(ctx, r) {
+        ctx.strokeStyle = '#86efac';
+        ctx.lineWidth = Math.max(1.3, r * 0.1);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.26, r * 0.1);
+        ctx.quadraticCurveTo(-r * 0.18, -r * 0.42, r * 0.08, -r * 0.5);
+        ctx.moveTo(r * 0.28, r * 0.16);
+        ctx.quadraticCurveTo(r * 0.26, -r * 0.34, r * 0.08, -r * 0.5);
+        ctx.stroke();
+
+        // Leaf
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.ellipse(r * 0.26, -r * 0.44, r * 0.22, r * 0.1, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Twin cherries
+        [[-0.27, 0.22], [0.27, 0.28]].forEach(([cx, cy]) => {
+          ctx.fillStyle = '#ff2e63';
+          ctx.beginPath();
+          ctx.arc(cx * r, cy * r, r * 0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.65)';
+          ctx.beginPath();
+          ctx.arc((cx - 0.1) * r, (cy - 0.1) * r, r * 0.08, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      function drawStrawberry(ctx, r) {
+        ctx.fillStyle = '#ff3b6b';
+        ctx.beginPath();
+        ctx.moveTo(0, r * 0.58);
+        ctx.bezierCurveTo(-r * 0.62, r * 0.22, -r * 0.52, -r * 0.38, 0, -r * 0.34);
+        ctx.bezierCurveTo(r * 0.52, -r * 0.38, r * 0.62, r * 0.22, 0, r * 0.58);
+        ctx.fill();
+
+        // Seeds
+        ctx.fillStyle = '#fef08a';
+        [[-0.18, -0.04], [0.18, -0.04], [0, 0.1], [-0.14, 0.26], [0.14, 0.26], [0, -0.15]].forEach(([sx, sy]) => {
+          ctx.beginPath();
+          ctx.ellipse(sx * r, sy * r, r * 0.045, r * 0.07, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Green calyx
+        ctx.fillStyle = '#4ade80';
+        for (let i = -2; i <= 2; i++) {
+          ctx.beginPath();
+          ctx.ellipse(i * r * 0.14, -r * 0.34, r * 0.14, r * 0.08, i * 0.32, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawLemon(ctx, r) {
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#facc15';
+        const segs = 8;
+        for (let i = 0; i < segs; i++) {
+          const a0 = (i / segs) * Math.PI * 2 + 0.09;
+          const a1 = ((i + 1) / segs) * Math.PI * 2 - 0.09;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, r * 0.52, a0, a1);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.fillStyle = '#fffbeb';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.11, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawPeach(ctx, r) {
+        const g = ctx.createLinearGradient(-r * 0.4, -r * 0.4, r * 0.4, r * 0.5);
+        g.addColorStop(0, '#ffedd5');
+        g.addColorStop(0.5, '#fb923c');
+        g.addColorStop(1, '#f43f5e');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(0, r * 0.56);
+        ctx.bezierCurveTo(-r * 0.72, r * 0.34, -r * 0.66, -r * 0.46, 0, -r * 0.3);
+        ctx.bezierCurveTo(r * 0.66, -r * 0.46, r * 0.72, r * 0.34, 0, r * 0.56);
+        ctx.fill();
+
+        // Soft crease
+        ctx.strokeStyle = 'rgba(190, 18, 60, 0.32)';
+        ctx.lineWidth = Math.max(1.2, r * 0.06);
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.28);
+        ctx.quadraticCurveTo(r * 0.16, r * 0.1, 0, r * 0.54);
+        ctx.stroke();
+
+        // Leaf
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.ellipse(r * 0.22, -r * 0.44, r * 0.22, r * 0.1, -0.45, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawCupcake(ctx, r) {
+        // Wrapper
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.44, r * 0.08);
+        ctx.lineTo(r * 0.44, r * 0.08);
+        ctx.lineTo(r * 0.32, r * 0.54);
+        ctx.lineTo(-r * 0.32, r * 0.54);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = Math.max(1, r * 0.05);
+        [-0.2, 0, 0.2].forEach((x) => {
+          ctx.beginPath();
+          ctx.moveTo(x * r * 1.1, r * 0.1);
+          ctx.lineTo(x * r * 0.85, r * 0.52);
+          ctx.stroke();
+        });
+
+        // Swirled cream frosting
+        ctx.fillStyle = '#fff7ed';
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.02, r * 0.48, r * 0.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, -r * 0.16, r * 0.36, r * 0.16, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, -r * 0.31, r * 0.22, r * 0.13, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cherry on top
+        ctx.fillStyle = '#ff2e63';
+        ctx.beginPath();
+        ctx.arc(0, -r * 0.45, r * 0.13, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawCocktail(ctx, r) {
+        // Glass bowl outline
+        ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+        ctx.lineWidth = Math.max(1.5, r * 0.065);
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.48, -r * 0.38);
+        ctx.lineTo(r * 0.48, -r * 0.38);
+        ctx.lineTo(0, r * 0.14);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(255,255,255,0.18)';
+        ctx.fill();
+        ctx.stroke();
+
+        // Pink-ruby martini liquid
+        ctx.fillStyle = '#fb7185';
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.36, -r * 0.24);
+        ctx.lineTo(r * 0.36, -r * 0.24);
+        ctx.lineTo(0, r * 0.11);
+        ctx.closePath();
+        ctx.fill();
+
+        // Stem & base
+        ctx.beginPath();
+        ctx.moveTo(0, r * 0.14);
+        ctx.lineTo(0, r * 0.5);
+        ctx.moveTo(-r * 0.24, r * 0.5);
+        ctx.lineTo(r * 0.24, r * 0.5);
+        ctx.stroke();
+
+        // Garnish pick & lime/cherry
+        ctx.strokeStyle = '#fde68a';
+        ctx.lineWidth = Math.max(1.2, r * 0.045);
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.1, -r * 0.06);
+        ctx.lineTo(r * 0.32, -r * 0.52);
+        ctx.stroke();
+        ctx.fillStyle = '#bef264';
+        ctx.beginPath();
+        ctx.arc(r * 0.14, -r * 0.32, r * 0.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawRedWine(ctx, r) {
+        // Bowl
+        ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+        ctx.lineWidth = Math.max(1.5, r * 0.06);
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.28, -r * 0.46);
+        ctx.lineTo(r * 0.28, -r * 0.46);
+        ctx.bezierCurveTo(r * 0.42, -r * 0.06, r * 0.32, r * 0.16, 0, r * 0.16);
+        ctx.bezierCurveTo(-r * 0.32, r * 0.16, -r * 0.42, -r * 0.06, -r * 0.28, -r * 0.46);
+        ctx.fillStyle = 'rgba(255,255,255,0.16)';
+        ctx.fill();
+        ctx.stroke();
+
+        // Deep ruby wine inside
+        ctx.fillStyle = '#9f1239';
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.3, -r * 0.12);
+        ctx.lineTo(r * 0.3, -r * 0.12);
+        ctx.bezierCurveTo(r * 0.28, r * 0.08, r * 0.18, r * 0.13, 0, r * 0.13);
+        ctx.bezierCurveTo(-r * 0.18, r * 0.13, -r * 0.28, r * 0.08, -r * 0.3, -r * 0.12);
+        ctx.fill();
+
+        // Surface glint
+        ctx.fillStyle = '#fb7185';
+        ctx.beginPath();
+        ctx.ellipse(0, -r * 0.12, r * 0.29, r * 0.06, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Stem & foot
+        ctx.beginPath();
+        ctx.moveTo(0, r * 0.16);
+        ctx.lineTo(0, r * 0.5);
+        ctx.moveTo(-r * 0.24, r * 0.5);
+        ctx.lineTo(r * 0.24, r * 0.5);
+        ctx.stroke();
+      }
+
+      function drawShortcake(ctx, r) {
+        // Sponge cake slice
+        roundRectPath(ctx, -r * 0.48, -r * 0.14, r * 0.96, r * 0.58, r * 0.1);
+        ctx.fillStyle = '#fffbeb';
+        ctx.fill();
+
+        // Cream & sponge stripes
+        ctx.fillStyle = '#fde68a';
+        ctx.fillRect(-r * 0.44, -r * 0.02, r * 0.88, r * 0.12);
+        ctx.fillRect(-r * 0.44, r * 0.26, r * 0.88, r * 0.12);
+
+        // Strawberry jam middle layer
+        ctx.fillStyle = '#fb7185';
+        ctx.fillRect(-r * 0.44, r * 0.13, r * 0.88, r * 0.1);
+
+        // Cream puffs on top
+        ctx.fillStyle = '#ffffff';
+        [-0.3, 0, 0.3].forEach((x) => {
+          ctx.beginPath();
+          ctx.arc(x * r, -r * 0.18, r * 0.14, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Top strawberry
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.arc(0, -r * 0.36, r * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.ellipse(r * 0.08, -r * 0.5, r * 0.1, r * 0.05, -0.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawChampagne(ctx, r, timeSec) {
+        // Two clinking golden flutes
+        [-1, 1].forEach((dir) => {
+          ctx.save();
+          ctx.translate(dir * r * 0.16, r * 0.04);
+          ctx.rotate(dir * 0.22);
+
+          // Flute bowl
+          roundRectPath(ctx, -r * 0.14, -r * 0.48, r * 0.28, r * 0.54, r * 0.12);
+          ctx.fillStyle = 'rgba(255,255,255,0.22)';
+          ctx.fill();
+          ctx.strokeStyle = '#fffbeb';
+          ctx.lineWidth = Math.max(1.4, r * 0.05);
+          ctx.stroke();
+
+          // Bubbly gold liquid
+          roundRectPath(ctx, -r * 0.11, -r * 0.28, r * 0.22, r * 0.31, r * 0.08);
+          ctx.fillStyle = '#fde047';
+          ctx.fill();
+
+          // Stem & base
+          ctx.beginPath();
+          ctx.moveTo(0, r * 0.06);
+          ctx.lineTo(0, r * 0.44);
+          ctx.moveTo(-r * 0.16, r * 0.44);
+          ctx.lineTo(r * 0.16, r * 0.44);
+          ctx.stroke();
+
+          ctx.restore();
+        });
+
+        // Clink sparkles
+        const pulse = 0.7 + 0.3 * Math.sin(timeSec * 6);
+        ctx.strokeStyle = `rgba(255, 250, 205, ${pulse})`;
+        ctx.lineWidth = Math.max(1.4, r * 0.045);
+        ctx.lineCap = 'round';
+        [[-0.18, -0.52, -0.32, -0.62], [0, -0.54, 0, -0.68], [0.18, -0.52, 0.32, -0.62]].forEach(([x1, y1, x2, y2]) => {
+          ctx.beginPath();
+          ctx.moveTo(x1 * r, y1 * r);
+          ctx.lineTo(x2 * r, y2 * r);
+          ctx.stroke();
+        });
+      }
+
+      function drawWholeCake(ctx, r, timeSec) {
+        // Golden plate
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.48, r * 0.66, r * 0.13, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cake body
+        roundRectPath(ctx, -r * 0.56, -r * 0.06, r * 1.12, r * 0.54, r * 0.16);
+        ctx.fillStyle = '#fffbeb';
+        ctx.fill();
+
+        // Pink ribbon stripe
+        ctx.fillStyle = '#f472b6';
+        ctx.fillRect(-r * 0.54, r * 0.18, r * 1.08, r * 0.12);
+
+        // Chocolate/berry top glaze & drips
+        ctx.fillStyle = '#ff8fab';
+        ctx.beginPath();
+        ctx.ellipse(0, -r * 0.06, r * 0.56, r * 0.16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        [-0.36, -0.14, 0.14, 0.36].forEach((x, idx) => {
+          ctx.beginPath();
+          ctx.arc(x * r, r * (idx % 2 === 0 ? 0.04 : 0.08), r * 0.1, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Ring of strawberries
+        [-0.34, -0.17, 0.17, 0.34].forEach((x) => {
+          ctx.fillStyle = '#e11d48';
+          ctx.beginPath();
+          ctx.arc(x * r, -r * 0.18, r * 0.1, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Candle
+        roundRectPath(ctx, -r * 0.065, -r * 0.48, r * 0.13, r * 0.36, r * 0.04);
+        ctx.fillStyle = '#fef08a';
+        ctx.fill();
+        ctx.fillStyle = '#fb7185';
+        ctx.fillRect(-r * 0.065, -r * 0.34, r * 0.13, r * 0.06);
+
+        // Flickering flame
+        const flicker = Math.sin(timeSec * 14) * r * 0.025;
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.ellipse(flicker, -r * 0.62, r * 0.075, r * 0.12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff9db';
+        ctx.beginPath();
+        ctx.ellipse(flicker * 0.4, -r * 0.61, r * 0.038, r * 0.068, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawIceCube(ctx, r, hp = 2, timeSec = 0) {
+        ctx.save();
+
+        // Subtle circular hitbox boundary so collisions stay crisp and readable
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(165, 243, 252, 0.16)';
+        ctx.fill();
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = 'rgba(207, 250, 254, 0.52)';
+        ctx.stroke();
+
+        // Faceted rounded crystal ice cube
+        const s = r * 1.48;
+        const grad = ctx.createLinearGradient(-s * 0.5, -s * 0.5, s * 0.5, s * 0.5);
+        grad.addColorStop(0, '#ecfeff');
+        grad.addColorStop(0.45, '#67e8f9');
+        grad.addColorStop(1, '#0891b2');
+
+        roundRectPath(ctx, -s * 0.5, -s * 0.5, s, s, r * 0.34);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.lineWidth = Math.max(1.5, r * 0.075);
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        // Inner frosted glint
+        roundRectPath(ctx, -s * 0.34, -s * 0.34, s * 0.68, s * 0.68, r * 0.2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+        ctx.fill();
+
+        // Top-left glossy highlight
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.28, -r * 0.32, r * 0.26, r * 0.11, -0.65, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.fill();
+
+        // Cracks when damaged (hp <= 1)
+        if (hp <= 1) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+          ctx.lineWidth = Math.max(1.5, r * 0.075);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.5, -r * 0.28);
+          ctx.lineTo(-r * 0.12, -r * 0.02);
+          ctx.lineTo(r * 0.18, -r * 0.16);
+          ctx.lineTo(r * 0.52, r * 0.22);
+          ctx.moveTo(-r * 0.12, -r * 0.02);
+          ctx.lineTo(-r * 0.24, r * 0.44);
+          ctx.stroke();
+        } else {
+          const sp = 0.45 + 0.55 * Math.sin(timeSec * 4.2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${sp})`;
+          ctx.beginPath();
+          ctx.arc(r * 0.3, r * 0.26, r * 0.09, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      /* =====================================================================
+         4. GAME STATE & DOM REFERENCES
+      ===================================================================== */
+      const stageContainer = document.getElementById('stage-container');
+      const canvasFrame = document.getElementById('canvas-frame');
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+      const nextCanvas = document.getElementById('next-canvas');
+      const nextCtx = nextCanvas.getContext('2d');
+
+      const scoreEl = document.getElementById('score-val');
+      const bestEl = document.getElementById('best-val');
+      const feverFillEl = document.getElementById('fever-fill');
+      const feverBadgeEl = document.getElementById('fever-badge');
+      const shakeBtn = document.getElementById('btn-shake');
+      const shakeCountEl = document.getElementById('shake-count');
+      const soundBtn = document.getElementById('btn-sound');
+      const soundIconEl = document.getElementById('sound-icon');
+      const soundLabelEl = document.getElementById('sound-label');
+      const resetBtn = document.getElementById('btn-reset');
+
+      const startOverlay = document.getElementById('start-overlay');
+      const gameoverOverlay = document.getElementById('gameover-overlay');
+      const resetOverlay = document.getElementById('reset-overlay');
+      const btnStart = document.getElementById('btn-start');
+      const btnRetry = document.getElementById('btn-retry');
+      const btnResetCancel = document.getElementById('btn-reset-cancel');
+      const btnResetConfirm = document.getElementById('btn-reset-confirm');
+
+      const goScoreEl = document.getElementById('go-score');
+      const goBestEl = document.getElementById('go-best');
+      const goNewRecordEl = document.getElementById('go-new-record');
+      const goMaxIcon = document.getElementById('go-max-icon');
+      const goMaxName = document.getElementById('go-max-name');
+      const headerDiffBadge = document.getElementById('header-diff-badge');
+      const goDiffBadge = document.getElementById('go-diff-badge');
+      const diffDescEl = document.getElementById('diff-desc');
+      const tipLine2El = document.getElementById('tip-line-2');
+      const desktopIceTipEl = document.getElementById('desktop-ice-tip');
+      const diffButtons = document.querySelectorAll('.diff-btn[data-diff]');
+
+      const toastEl = document.getElementById('toast');
+      const toastIconEl = document.getElementById('toast-icon');
+      const toastTextEl = document.getElementById('toast-text');
+
+      const mobileEvoStrip = document.getElementById('mobile-evo-strip');
+      const desktopEvoList = document.getElementById('desktop-evo-list');
+      const mobileEvoNodes = [];
+      const desktopEvoNodes = [];
+
+      let toastTimeout = null;
+      let lastFrameTime = 0;
+
+      // Core game state
+      const state = {
+        phase: 'start', // 'start' | 'playing' | 'gameover'
+        difficultyId: 'hard',
+        pendingDiffId: 'hard',
+        paused: false,
+        score: 0,
+        best: 0,
+        beatBestThisRun: false,
+        dropsCount: 0,
+        spawnsSinceIce: 0,
+        balls: [],
+        particles: [],
+        floatingTexts: [],
+        ambientBubbles: [],
+        currentTier: 0,
+        nextTier: 1,
+        aimX: WORLD_W / 2,
+        dropCooldown: 0,
+        dropTimer: 0,
+        combo: 0,
+        comboTimer: 0,
+        feverGauge: 0,
+        feverTimer: 0,
+        shakes: 1,
+        shakeGraceTimer: 0,
+        dangerTimer: 0,
+        maxTierReached: 0,
+        unlockedTiers: new Set([0, 1]),
+        time: 0,
+        isDragging: false,
+        activePointerId: null,
+        keys: { left: false, right: false }
+      };
+
+      /* =====================================================================
+         5. INITIALIZATION & UI HELPERS
+      ===================================================================== */
+      function buildBokeh() {
+        const layer = document.getElementById('bokeh-layer');
+        layer.innerHTML = '';
+        const colors = ['#f4b942', '#ff8fab', '#c084fc', '#fde68a', '#fb7185'];
+        for (let i = 0; i < 14; i++) {
+          const dot = document.createElement('div');
+          dot.className = 'bokeh-dot';
+          const size = 60 + Math.random() * 140;
+          dot.style.width = `${size}px`;
+          dot.style.height = `${size}px`;
+          dot.style.left = `${Math.random() * 100}%`;
+          dot.style.top = `${Math.random() * 100}%`;
+          dot.style.background = colors[i % colors.length];
+          dot.style.animationDuration = `${7 + Math.random() * 9}s`;
+          dot.style.animationDelay = `${-Math.random() * 10}s`;
+          layer.appendChild(dot);
+        }
+      }
+
+      function renderStaticIcon(c, tier, hp = 2) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const cssW = c.clientWidth || parseInt(c.getAttribute('width'), 10) || 32;
+        const cssH = c.clientHeight || parseInt(c.getAttribute('height'), 10) || 32;
+        c.width = Math.round(cssW * dpr);
+        c.height = Math.round(cssH * dpr);
+        const cctx = c.getContext('2d');
+        cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cctx.clearRect(0, 0, cssW, cssH);
+        cctx.save();
+        cctx.translate(cssW / 2, cssH / 2);
+        drawItem(cctx, tier, Math.min(cssW, cssH) * 0.44, 0, hp);
+        cctx.restore();
+      }
+
+      function buildStaticIcons() {
+        // Start overlay mini preview icons
+        document.querySelectorAll('.intro-icon').forEach((c) => {
+          renderStaticIcon(c, parseInt(c.dataset.tier, 10));
+        });
+
+        // Mobile compact strip
+        mobileEvoStrip.innerHTML = '';
+        mobileEvoNodes.length = 0;
+        ITEMS.forEach((item, idx) => {
+          const wrap = document.createElement('div');
+          wrap.className = 'evo-mini flex items-center justify-center shrink-0';
+          wrap.title = item.name;
+          const c = document.createElement('canvas');
+          const sz = 22 + Math.round(idx * 0.65);
+          c.width = sz;
+          c.height = sz;
+          c.style.width = `${sz}px`;
+          c.style.height = `${sz}px`;
+          wrap.appendChild(c);
+          mobileEvoStrip.appendChild(wrap);
+          renderStaticIcon(c, idx);
+          mobileEvoNodes.push(wrap);
+
+          if (idx < ITEMS.length - 1) {
+            const sep = document.createElement('span');
+            sep.className = 'text-[9px] text-amber-200/45 font-bold shrink-0 select-none';
+            sep.textContent = '›';
+            mobileEvoStrip.appendChild(sep);
+          }
+        });
+
+        // Desktop sidebar list
+        desktopEvoList.innerHTML = '';
+        desktopEvoNodes.length = 0;
+        ITEMS.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'evo-row flex items-center justify-between gap-2 px-2 py-1 rounded-xl border border-transparent transition-colors';
+          const left = document.createElement('div');
+          left.className = 'flex items-center gap-2 min-w-0';
+          const c = document.createElement('canvas');
+          c.width = 28;
+          c.height = 28;
+          c.style.width = '28px';
+          c.style.height = '28px';
+          c.className = 'shrink-0';
+          const label = document.createElement('span');
+          label.className = 'text-xs font-bold text-amber-50 truncate';
+          label.textContent = item.isDrink ? `${item.name} 🥂` : item.name;
+          left.appendChild(c);
+          left.appendChild(label);
+
+          const pts = document.createElement('span');
+          pts.className = 'text-[10px] font-bold text-amber-200/75 tabular-nums shrink-0';
+          pts.textContent = `+${item.points}`;
+
+          row.appendChild(left);
+          row.appendChild(pts);
+          desktopEvoList.appendChild(row);
+          renderStaticIcon(c, idx);
+          desktopEvoNodes.push(row);
+        });
+
+        refreshEvolutionHighlight();
+      }
+
+      function refreshEvolutionHighlight() {
+        for (let i = 0; i < ITEMS.length; i++) {
+          const unlocked = state.unlockedTiers.has(i);
+          const latest = i === state.maxTierReached && state.phase !== 'start';
+          if (mobileEvoNodes[i]) {
+            mobileEvoNodes[i].classList.toggle('locked', !unlocked);
+            mobileEvoNodes[i].classList.toggle('latest', latest);
+          }
+          if (desktopEvoNodes[i]) {
+            desktopEvoNodes[i].classList.toggle('locked', !unlocked);
+            desktopEvoNodes[i].classList.toggle('latest', latest);
+          }
+        }
+      }
+
+      function initAmbientBubbles() {
+        state.ambientBubbles = [];
+        for (let i = 0; i < 18; i++) {
+          state.ambientBubbles.push({
+            x: GLASS.left + 12 + Math.random() * (GLASS.right - GLASS.left - 24),
+            y: GLASS.top + Math.random() * (GLASS.bottom - GLASS.top),
+            r: 1.4 + Math.random() * 3,
+            speed: 14 + Math.random() * 26,
+            alpha: 0.08 + Math.random() * 0.22,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function loadBestScore(diffId = state.difficultyId) {
+        const diff = DIFFICULTIES[diffId] || DIFFICULTIES.hard;
+        let val = 0;
+        try {
+          const saved = localStorage.getItem(diff.storageKey);
+          if (saved) val = Math.max(0, parseInt(saved, 10) || 0);
+        } catch (_) {}
+        state.best = val;
+        bestEl.textContent = state.best.toLocaleString();
+      }
+
+      function saveBestScore() {
+        try {
+          localStorage.setItem(getDiff().storageKey, String(state.best));
+        } catch (_) {}
+      }
+
+      function syncDiffButtons(activeId) {
+        diffButtons.forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.diff === activeId);
+        });
+      }
+
+      function applyDifficulty(id) {
+        const diff = DIFFICULTIES[id] || DIFFICULTIES.hard;
+        state.difficultyId = diff.id;
+        state.pendingDiffId = diff.id;
+
+        GLASS.left = diff.glassLeft;
+        GLASS.right = diff.glassRight;
+        GLASS.dangerY = diff.dangerY;
+        PHYSICS.dangerLimit = diff.dangerLimit;
+        PHYSICS.restitution = diff.restitution;
+        PHYSICS.friction = diff.friction;
+
+        for (const bub of state.ambientBubbles) {
+          bub.x = Math.max(GLASS.left + 12, Math.min(GLASS.right - 12, bub.x));
+        }
+
+        const badgeText = `${diff.label} ${diff.sub}`;
+        headerDiffBadge.textContent = badgeText;
+        headerDiffBadge.className = `inline-block text-[9px] sm:text-[10px] font-black px-1.5 sm:px-2 py-0.5 rounded-full border whitespace-nowrap shrink-0 cursor-pointer hover:brightness-110 ${diff.badgeClass}`;
+        goDiffBadge.textContent = badgeText;
+        goDiffBadge.className = `text-[10px] font-black px-2 py-0.5 rounded-full border ${diff.badgeClass}`;
+        diffDescEl.textContent = diff.desc;
+        tipLine2El.innerHTML = diff.tip2;
+        if (desktopIceTipEl) {
+          desktopIceTipEl.classList.toggle('hidden', diff.iceEvery === 0);
+        }
+
+        syncDiffButtons(diff.id);
+        loadBestScore(diff.id);
+        if (state.phase === 'gameover') {
+          goBestEl.textContent = state.best.toLocaleString();
+        }
+        if (state.phase === 'start') {
+          state.shakes = diff.startShakes;
+          updateShakeUI();
+        }
+        state.aimX = clampAimX(state.aimX, state.currentTier);
+      }
+
+      function updateScoreUI(bump = false) {
+        scoreEl.textContent = state.score.toLocaleString();
+        bestEl.textContent = state.best.toLocaleString();
+        if (bump) {
+          scoreEl.classList.remove('score-bump');
+          void scoreEl.offsetWidth;
+          scoreEl.classList.add('score-bump');
+        }
+      }
+
+      function updateNextPreview() {
+        renderStaticIcon(nextCanvas, state.nextTier, getDiff().iceHp || 2);
+      }
+
+      function updateFeverUI() {
+        const isFever = state.feverTimer > 0;
+        const pct = isFever
+          ? Math.max(0, (state.feverTimer / getDiff().feverDuration) * 100)
+          : Math.min(100, state.feverGauge);
+        feverFillEl.style.width = `${pct}%`;
+        feverFillEl.classList.toggle('active', isFever);
+        feverBadgeEl.classList.toggle('hidden', !isFever);
+        canvasFrame.classList.toggle('fever-active', isFever);
+      }
+
+      function updateShakeUI() {
+        shakeCountEl.textContent = String(state.shakes);
+        const canShake = state.phase === 'playing' && !state.paused && state.shakes > 0 && state.balls.length > 0 && state.shakeGraceTimer <= 0;
+        shakeBtn.disabled = !canShake;
+      }
+
+      function showToast(icon, text, duration = 2000) {
+        toastIconEl.textContent = icon;
+        toastTextEl.textContent = text;
+        toastEl.classList.remove('hidden-toast');
+        toastEl.classList.add('show-toast');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toastEl.classList.remove('show-toast');
+          toastEl.classList.add('hidden-toast');
+        }, duration);
+      }
+
+      function resizeCanvas() {
+        const rect = stageContainer.getBoundingClientRect();
+        if (rect.width < 20 || rect.height < 20) return;
+
+        const pad = 8; // 4px border padding * 2
+        const availW = rect.width - pad;
+        const availH = rect.height - pad;
+        const aspect = WORLD_W / WORLD_H;
+
+        let cssW = availW;
+        let cssH = cssW / aspect;
+        if (cssH > availH) {
+          cssH = availH;
+          cssW = cssH * aspect;
+        }
+        cssW = Math.max(180, Math.floor(cssW));
+        cssH = Math.max(252, Math.floor(cssH));
+
+        canvasFrame.style.width = `${cssW + pad}px`;
+        canvasFrame.style.height = `${cssH + pad}px`;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+        ctx.setTransform((cssW * dpr) / WORLD_W, 0, 0, (cssH * dpr) / WORLD_H, 0, 0);
+      }
+
+      /* =====================================================================
+         6. GAMEPLAY LOGIC (Spawning, Physics, Merging, Fever, Shake)
+      ===================================================================== */
+      function pickSpawnTier(allowIce = true) {
+        const diff = getDiff();
+
+        if (allowIce && diff.iceEvery > 0) {
+          state.spawnsSinceIce += 1;
+          if (state.spawnsSinceIce >= diff.iceEvery) {
+            state.spawnsSinceIce = 0;
+            return ICE_TIER;
+          }
+        }
+
+        if (!diff.heavySpawns && state.dropsCount < 2) {
+          return Math.floor(Math.random() * 2);
+        }
+
+        const r = Math.random();
+        if (diff.heavySpawns) {
+          if (r < 0.18) return 0;
+          if (r < 0.40) return 1;
+          if (r < 0.64) return 2;
+          if (r < 0.84) return 3;
+          return 4;
+        }
+
+        const canCupcake = state.score >= 250 || state.maxTierReached >= 4;
+        if (canCupcake) {
+          if (r < 0.30) return 0;
+          if (r < 0.56) return 1;
+          if (r < 0.77) return 2;
+          if (r < 0.91) return 3;
+          return 4;
+        }
+        if (r < 0.34) return 0;
+        if (r < 0.64) return 1;
+        if (r < 0.86) return 2;
+        return 3;
+      }
+
+      function clampAimX(x, tier) {
+        const r = getItemRadius(tier);
+        return Math.max(GLASS.left + r + 2, Math.min(GLASS.right - r - 2, x));
+      }
+
+      function getEffectiveAimX() {
+        const diff = getDiff();
+        const sway = diff.aimSwayAmp > 0
+          ? Math.sin(state.time * diff.aimSwaySpeed) * diff.aimSwayAmp
+          : 0;
+        return clampAimX(state.aimX + sway, state.currentTier);
+      }
+
+      function createBall(tier, x, y, vx = 0, vy = 0, fromMerge = false) {
+        const isIce = tier === ICE_TIER;
+        const r = getItemRadius(tier);
+        const mass = r * r * 0.01;
+        return {
+          id: Math.random().toString(36).slice(2),
+          tier,
+          isIce,
+          iceHp: isIce ? getDiff().iceHp : 0,
+          r,
+          mass,
+          invMass: 1 / mass,
+          x,
+          y,
+          vx,
+          vy,
+          angle: 0,
+          omega: 0,
+          scale: fromMerge ? 0.55 : 1,
+          scaleVel: fromMerge ? 7.5 : 0,
+          age: fromMerge ? 0.65 : 0,
+          merged: false,
+          inDanger: false
+        };
+      }
+
+      function startNewGame() {
+        applyDifficulty(state.pendingDiffId || state.difficultyId);
+        const diff = getDiff();
+
+        state.phase = 'playing';
+        state.paused = false;
+        state.score = 0;
+        state.beatBestThisRun = false;
+        state.dropsCount = 0;
+        state.spawnsSinceIce = 0;
+        state.balls = [];
+        state.particles = [];
+        state.floatingTexts = [];
+        state.currentTier = pickSpawnTier(false);
+        state.nextTier = pickSpawnTier(false);
+        state.aimX = WORLD_W / 2;
+        state.dropCooldown = 0.18;
+        state.dropTimer = diff.autoDropTime;
+        state.combo = 0;
+        state.comboTimer = 0;
+        state.feverGauge = 0;
+        state.feverTimer = 0;
+        state.shakes = diff.startShakes;
+        state.shakeGraceTimer = 0;
+        state.dangerTimer = 0;
+        state.maxTierReached = Math.max(0, state.currentTier, state.nextTier);
+        state.unlockedTiers = new Set([0, 1, 2]);
+        state.isDragging = false;
+        state.activePointerId = null;
+
+        startOverlay.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+        resetOverlay.classList.add('hidden');
+
+        updateScoreUI(false);
+        updateNextPreview();
+        updateFeverUI();
+        updateShakeUI();
+        refreshEvolutionHighlight();
+        showToast('🥂', `${diff.label}モード開店！`, 1500);
+      }
+
+      function dropCurrentBall() {
+        if (state.phase !== 'playing' || state.paused || state.dropCooldown > 0) return;
+
+        const tier = state.currentTier;
+        const x = getEffectiveAimX();
+        const jitter = (Math.random() - 0.5) * 1.4;
+        const ball = createBall(tier, x + jitter, GLASS.dropY, jitter * 4, 25, false);
+        state.balls.push(ball);
+        if (tier >= 0) {
+          state.unlockedTiers.add(tier);
+          if (tier > state.maxTierReached) state.maxTierReached = tier;
+        }
+
+        state.dropsCount += 1;
+        state.currentTier = state.nextTier;
+        state.nextTier = pickSpawnTier(true);
+        state.aimX = clampAimX(state.aimX, state.currentTier);
+        state.dropCooldown = PHYSICS.dropCooldown;
+        state.dropTimer = getDiff().autoDropTime;
+
+        sound.playDrop();
+        updateNextPreview();
+        updateShakeUI();
+        refreshEvolutionHighlight();
+      }
+
+      function spawnParticles(x, y, color, count = 12, speed = 150) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = speed * (0.35 + Math.random() * 0.75);
+          state.particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 35,
+            r: 2 + Math.random() * 3.5,
+            color,
+            life: 0.42 + Math.random() * 0.35,
+            maxLife: 0.75
+          });
+        }
+      }
+
+      function spawnFloatingText(x, y, text, color = '#ffe066', sub = '') {
+        state.floatingTexts.push({
+          x,
+          y,
+          text,
+          sub,
+          color,
+          life: 0.95,
+          maxLife: 0.95
+        });
+      }
+
+      function addScore(basePoints, x, y, extraLabel = '') {
+        const diff = getDiff();
+        const mult = state.feverTimer > 0 ? 2 : 1;
+        const comboBonus = state.combo > 1 ? Math.round(basePoints * 0.15 * (state.combo - 1)) : 0;
+        const gained = Math.round((basePoints + comboBonus) * mult * diff.scoreMult);
+
+        state.score += gained;
+        if (state.score > state.best) {
+          state.best = state.score;
+          state.beatBestThisRun = true;
+          saveBestScore();
+        }
+        updateScoreUI(true);
+
+        const sub = extraLabel || (state.combo >= 2 ? `${state.combo} COMBO!` : '');
+        const col = state.feverTimer > 0 ? '#ffe066' : (state.combo >= 3 ? '#ff9ebb' : '#fff3c4');
+        spawnFloatingText(x, y - 10, `+${gained.toLocaleString()}`, col, sub);
+      }
+
+      function damageIceCube(iceBall, dmg = 1, silent = false) {
+        if (!iceBall.isIce || iceBall.merged) return false;
+        iceBall.iceHp -= dmg;
+        if (iceBall.iceHp <= 0) {
+          iceBall.merged = true;
+          spawnParticles(iceBall.x, iceBall.y, '#67e8f9', 14, 155);
+          addScore(ICE_DEF.points, iceBall.x, iceBall.y, '🧊 MELT!');
+          if (!silent) sound.playIce(true);
+          return true;
+        }
+        iceBall.scale = 1.24;
+        iceBall.scaleVel = -3.2;
+        spawnParticles(iceBall.x, iceBall.y, '#cffafe', 6, 95);
+        if (!silent) sound.playIce(false);
+        return false;
+      }
+
+      function addFever(amount) {
+        const diff = getDiff();
+        if (state.feverTimer > 0) {
+          state.feverTimer = Math.min(diff.feverDuration, state.feverTimer + amount * 0.025 * diff.feverChargeMult);
+          return;
+        }
+        state.feverGauge = Math.min(100, state.feverGauge + amount * diff.feverChargeMult);
+        if (state.feverGauge >= 100) {
+          state.feverGauge = 0;
+          state.feverTimer = diff.feverDuration;
+          sound.playFever();
+
+          let meltedCount = 0;
+          for (const b of state.balls) {
+            if (b.isIce && !b.merged) {
+              if (damageIceCube(b, diff.feverMeltsAllIce ? 99 : 1, true)) {
+                meltedCount += 1;
+              }
+            }
+          }
+
+          let bonusMsg = meltedCount > 0
+            ? `フィーバー！スコア2倍＆氷${meltedCount}個融解`
+            : 'ほろよいフィーバー！スコア2倍';
+          if (diff.feverGivesShake && state.shakes < diff.maxShakes) {
+            state.shakes += 1;
+            updateShakeUI();
+            bonusMsg = 'フィーバー！スコア2倍＆シェイク+1';
+          }
+          showToast('🥂', bonusMsg, 2600);
+          spawnParticles(WORLD_W / 2, WORLD_H * 0.45, '#ffe066', 28, 260);
+        }
+        updateFeverUI();
+      }
+
+      function mergeBalls(a, b) {
+        const tier = a.tier;
+        const mx = (a.x + b.x) * 0.5;
+        const my = (a.y + b.y) * 0.5;
+
+        state.combo = state.comboTimer > 0 ? state.combo + 1 : 1;
+        state.comboTimer = 1.65;
+
+        // Special Grand Finale: Two Whole Cakes merge & pop!
+        if (tier === ITEMS.length - 1) {
+          spawnParticles(mx, my, '#ffe066', 44, 310);
+          spawnParticles(mx, my, '#ff8fab', 26, 250);
+          for (const other of state.balls) {
+            if (other.isIce && !other.merged) damageIceCube(other, 99, true);
+          }
+          addScore(2500, mx, my, '🎂 GRAND FINALE!');
+          addFever(60);
+          if (state.shakes < getDiff().maxShakes) {
+            state.shakes += 1;
+            updateShakeUI();
+          }
+          sound.playGrandFinale();
+          showToast('🎂', 'ダブル・ホールケーキ達成！', 2800);
+          return null;
+        }
+
+        const nextTier = tier + 1;
+        const def = ITEMS[nextTier];
+        const clampedX = Math.max(GLASS.left + def.radius + 1, Math.min(GLASS.right - def.radius - 1, mx));
+        const clampedY = Math.min(GLASS.bottom - def.radius - 1, my);
+
+        const mergedBall = createBall(nextTier, clampedX, clampedY, (a.vx + b.vx) * 0.2, Math.min((a.vy + b.vy) * 0.2, -55), true);
+
+        const isNewDiscovery = !state.unlockedTiers.has(nextTier);
+        state.unlockedTiers.add(nextTier);
+        if (nextTier > state.maxTierReached) state.maxTierReached = nextTier;
+
+        spawnParticles(clampedX, clampedY, def.spark, 14 + nextTier * 2, 130 + nextTier * 14);
+        if (def.isDrink) {
+          spawnParticles(clampedX, clampedY, '#fff3bf', 10, 175);
+        }
+
+        const extra = isNewDiscovery && nextTier >= 5 ? `✨ ${def.name}!` : '';
+        addScore(def.points, clampedX, clampedY, extra);
+        addFever(def.fever + (state.combo > 1 ? state.combo * 3 : 0));
+        sound.playMerge(nextTier, state.combo, def.isDrink);
+
+        // Gentle radial push on neighboring balls & melt adjacent ice cubes
+        const meltDmg = def.isDrink ? 2 : 1;
+        for (const other of state.balls) {
+          if (other.merged || other === a || other === b) continue;
+          const dx = other.x - clampedX;
+          const dy = other.y - clampedY;
+          const dist = Math.hypot(dx, dy) || 0.001;
+          const range = def.radius + other.r + 36;
+          if (dist < range) {
+            if (other.isIce) {
+              damageIceCube(other, meltDmg);
+              if (other.merged) continue;
+            }
+            const push = (1 - dist / range) * 115;
+            other.vx += (dx / dist) * push;
+            other.vy += (dy / dist) * push - 20;
+          }
+        }
+
+        refreshEvolutionHighlight();
+        return mergedBall;
+      }
+
+      function triggerShake() {
+        if (state.phase !== 'playing' || state.paused || state.shakes <= 0 || state.balls.length === 0 || state.shakeGraceTimer > 0) return;
+
+        state.shakes -= 1;
+        state.shakeGraceTimer = 1.15;
+        state.dangerTimer = 0;
+
+        for (const b of state.balls) {
+          b.vx += (Math.random() - 0.5) * 320;
+          b.vy -= 180 + Math.random() * 190;
+          b.omega += (Math.random() - 0.5) * 8;
+        }
+
+        canvasFrame.classList.remove('glass-shake');
+        void canvasFrame.offsetWidth;
+        canvasFrame.classList.add('glass-shake');
+
+        sound.playShake();
+        spawnParticles(WORLD_W / 2, GLASS.bottom - 50, '#ffe8a3', 18, 200);
+        showToast('🍸', 'グラスをシェイク！', 1200);
+        updateShakeUI();
+      }
+
+      function triggerGameOver() {
+        state.phase = 'gameover';
+        sound.playGameOver();
+        updateShakeUI();
+
+        goScoreEl.textContent = state.score.toLocaleString();
+        goBestEl.textContent = state.best.toLocaleString();
+        goNewRecordEl.classList.toggle('hidden', !state.beatBestThisRun);
+
+        goMaxIcon.style.width = '40px';
+        goMaxIcon.style.height = '40px';
+        renderStaticIcon(goMaxIcon, state.maxTierReached);
+        goMaxName.textContent = ITEMS[state.maxTierReached].name;
+
+        syncDiffButtons(state.difficultyId);
+        gameoverOverlay.classList.remove('hidden');
+      }
+
+      function stepPhysics(dt) {
+        const subDt = dt / PHYSICS.substeps;
+        const balls = state.balls;
+
+        for (let s = 0; s < PHYSICS.substeps; s++) {
+          // Integrate velocity & position
+          for (let i = 0; i < balls.length; i++) {
+            const b = balls[i];
+            if (b.merged) continue;
+            b.vy += PHYSICS.gravity * subDt;
+            b.vx *= Math.pow(PHYSICS.linearDamping, subDt * 60);
+            b.vy *= Math.pow(PHYSICS.linearDamping, subDt * 60);
+            b.omega *= Math.pow(PHYSICS.angularDamping, subDt * 60);
+
+            b.x += b.vx * subDt;
+            b.y += b.vy * subDt;
+            b.angle += b.omega * subDt;
+          }
+
+          // Wall constraints
+          for (let i = 0; i < balls.length; i++) {
+            const b = balls[i];
+            if (b.merged) continue;
+
+            if (b.x - b.r < GLASS.left) {
+              b.x = GLASS.left + b.r;
+              if (b.vx < 0) {
+                b.vx = -b.vx * PHYSICS.restitution;
+                b.omega -= (b.vy / b.r) * PHYSICS.friction * 0.4;
+              }
+            } else if (b.x + b.r > GLASS.right) {
+              b.x = GLASS.right - b.r;
+              if (b.vx > 0) {
+                b.vx = -b.vx * PHYSICS.restitution;
+                b.omega += (b.vy / b.r) * PHYSICS.friction * 0.4;
+              }
+            }
+
+            if (b.y + b.r > GLASS.bottom) {
+              b.y = GLASS.bottom - b.r;
+              if (b.vy > 0) {
+                b.vy = -b.vy * PHYSICS.restitution;
+                if (Math.abs(b.vy) < 12) b.vy = 0;
+              }
+              b.vx *= (1 - PHYSICS.friction * 0.35);
+              b.omega = b.vx / b.r;
+            }
+          }
+
+          // Circle-circle collisions & merges
+          const pendingMerges = [];
+          for (let i = 0; i < balls.length; i++) {
+            const a = balls[i];
+            if (a.merged) continue;
+
+            for (let j = i + 1; j < balls.length; j++) {
+              const b = balls[j];
+              if (b.merged) continue;
+
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const minDist = a.r + b.r;
+              const distSq = dx * dx + dy * dy;
+              if (distSq >= minDist * minDist) continue;
+
+              // Queue merge if same tier (ice cubes never merge)
+              if (!a.isIce && !b.isIce && a.tier === b.tier) {
+                a.merged = true;
+                b.merged = true;
+                pendingMerges.push([a, b]);
+                break;
+              }
+
+              const dist = Math.sqrt(distSq) || 0.0001;
+              const nx = dx / dist;
+              const ny = dy / dist;
+              const overlap = minDist - dist;
+              const invMassSum = a.invMass + b.invMass;
+
+              // Positional correction
+              const corr = Math.max(overlap - 0.01, 0) / invMassSum * 0.84;
+              a.x -= nx * corr * a.invMass;
+              a.y -= ny * corr * a.invMass;
+              b.x += nx * corr * b.invMass;
+              b.y += ny * corr * b.invMass;
+
+              // Impulse resolution
+              const rvx = b.vx - a.vx;
+              const rvy = b.vy - a.vy;
+              const velAlongNormal = rvx * nx + rvy * ny;
+              if (velAlongNormal > 0) continue;
+
+              const rest = Math.abs(velAlongNormal) < 35 ? 0 : PHYSICS.restitution;
+              const jImp = -(1 + rest) * velAlongNormal / invMassSum;
+              a.vx -= jImp * nx * a.invMass;
+              a.vy -= jImp * ny * a.invMass;
+              b.vx += jImp * nx * b.invMass;
+              b.vy += jImp * ny * b.invMass;
+
+              // Tangential friction
+              const tx = -ny;
+              const ty = nx;
+              const vt = rvx * tx + rvy * ty;
+              let jt = -vt / invMassSum;
+              const maxJt = jImp * PHYSICS.friction;
+              jt = Math.max(-maxJt, Math.min(maxJt, jt));
+              a.vx -= jt * tx * a.invMass;
+              a.vy -= jt * ty * a.invMass;
+              b.vx += jt * tx * b.invMass;
+              b.vy += jt * ty * b.invMass;
+
+              a.omega -= (jt / a.r) * a.invMass * 0.6;
+              b.omega += (jt / b.r) * b.invMass * 0.6;
+            }
+          }
+
+          if (pendingMerges.length > 0) {
+            for (const [a, b] of pendingMerges) {
+              const nb = mergeBalls(a, b);
+              if (nb) balls.push(nb);
+            }
+          }
+        }
+
+        // Remove merged/melted balls
+        if (balls.some((b) => b.merged)) {
+          state.balls = balls.filter((b) => !b.merged);
+        }
+      }
+
+      function update(dt) {
+        state.time += dt;
+
+        // Ambient rising bubbles
+        for (const bub of state.ambientBubbles) {
+          bub.y -= bub.speed * dt;
+          bub.x += Math.sin(state.time * 1.6 + bub.phase) * 8 * dt;
+          if (bub.y < GLASS.top + 8) {
+            bub.y = GLASS.bottom - 6;
+            bub.x = GLASS.left + 12 + Math.random() * (GLASS.right - GLASS.left - 24);
+          }
+        }
+
+        // Particles & floating texts animate even on game over
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.life -= dt;
+          if (p.life <= 0) {
+            state.particles.splice(i, 1);
+            continue;
+          }
+          p.vy += 320 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+        }
+
+        for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = state.floatingTexts[i];
+          ft.life -= dt;
+          if (ft.life <= 0) {
+            state.floatingTexts.splice(i, 1);
+            continue;
+          }
+          ft.y -= 42 * dt;
+        }
+
+        if (state.phase !== 'playing' || state.paused) return;
+
+        // Keyboard horizontal aim
+        let moveDir = 0;
+        if (state.keys.left) moveDir -= 1;
+        if (state.keys.right) moveDir += 1;
+        if (moveDir !== 0) {
+          state.aimX = clampAimX(state.aimX + moveDir * PHYSICS.keyMoveSpeed * dt, state.currentTier);
+        }
+
+        // Drop cooldown & auto-drop timer
+        if (state.dropCooldown > 0) {
+          state.dropCooldown = Math.max(0, state.dropCooldown - dt);
+        } else if (getDiff().autoDropTime > 0) {
+          state.dropTimer -= dt;
+          if (state.dropTimer <= 0) {
+            dropCurrentBall();
+          }
+        }
+
+        if (state.comboTimer > 0) {
+          state.comboTimer = Math.max(0, state.comboTimer - dt);
+          if (state.comboTimer === 0) state.combo = 0;
+        }
+
+        if (state.feverTimer > 0) {
+          state.feverTimer = Math.max(0, state.feverTimer - dt);
+          updateFeverUI();
+        }
+
+        if (state.shakeGraceTimer > 0) {
+          state.shakeGraceTimer = Math.max(0, state.shakeGraceTimer - dt);
+          if (state.shakeGraceTimer === 0) updateShakeUI();
+        }
+
+        stepPhysics(dt);
+
+        // Animate pop-in scale & check danger line
+        let anyDanger = false;
+        for (const b of state.balls) {
+          b.age += dt;
+          const force = (1 - b.scale) * 140;
+          b.scaleVel = (b.scaleVel + force * dt) * Math.pow(0.08, dt);
+          b.scale += b.scaleVel * dt;
+
+          b.inDanger = b.age > 0.85 && (b.y - b.r) < GLASS.dangerY;
+          if (b.inDanger) anyDanger = true;
+        }
+
+        if (anyDanger && state.shakeGraceTimer <= 0) {
+          state.dangerTimer += dt;
+          if (state.dangerTimer >= PHYSICS.dangerLimit) {
+            triggerGameOver();
+          }
+        } else {
+          state.dangerTimer = Math.max(0, state.dangerTimer - dt * 1.8);
+        }
+      }
+
+      /* =====================================================================
+         7. RENDERING
+      ===================================================================== */
+      function render() {
+        // Background interior
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+        bgGrad.addColorStop(0, state.feverTimer > 0 ? '#3b1548' : '#260e38');
+        bgGrad.addColorStop(0.6, '#1a0929');
+        bgGrad.addColorStop(1, '#12051d');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+        // Soft recessed tint inside glass cavity
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(GLASS.left, GLASS.top);
+        ctx.lineTo(GLASS.left, GLASS.bottom - GLASS.cornerR);
+        ctx.quadraticCurveTo(GLASS.left, GLASS.bottom, GLASS.left + GLASS.cornerR, GLASS.bottom);
+        ctx.lineTo(GLASS.right - GLASS.cornerR, GLASS.bottom);
+        ctx.quadraticCurveTo(GLASS.right, GLASS.bottom, GLASS.right, GLASS.bottom - GLASS.cornerR);
+        ctx.lineTo(GLASS.right, GLASS.top);
+        ctx.closePath();
+        const cavityGrad = ctx.createLinearGradient(0, GLASS.top, 0, GLASS.bottom);
+        cavityGrad.addColorStop(0, 'rgba(255, 224, 178, 0.03)');
+        cavityGrad.addColorStop(1, 'rgba(255, 160, 196, 0.08)');
+        ctx.fillStyle = cavityGrad;
+        ctx.fill();
+
+        // Ambient champagne bubbles inside glass
+        for (const bub of state.ambientBubbles) {
+          ctx.fillStyle = `rgba(255, 232, 178, ${bub.alpha})`;
+          ctx.beginPath();
+          ctx.arc(bub.x, bub.y, bub.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Danger Line
+        const dangerRatio = Math.min(1, state.dangerTimer / PHYSICS.dangerLimit);
+        ctx.save();
+        ctx.setLineDash([7, 7]);
+        ctx.lineWidth = dangerRatio > 0 ? 2.4 : 1.5;
+        const pulse = dangerRatio > 0 ? 0.55 + 0.45 * Math.sin(state.time * 14) : 0.28;
+        ctx.strokeStyle = dangerRatio > 0
+          ? `rgba(255, 77, 109, ${pulse})`
+          : 'rgba(255, 179, 200, 0.34)';
+        ctx.beginPath();
+        ctx.moveTo(GLASS.left + 4, GLASS.dangerY);
+        ctx.lineTo(GLASS.right - 4, GLASS.dangerY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (dangerRatio > 0.08) {
+          // Subtle danger fill glow above line
+          ctx.fillStyle = `rgba(255, 46, 99, ${0.14 * dangerRatio})`;
+          ctx.fillRect(GLASS.left, GLASS.top, GLASS.right - GLASS.left, GLASS.dangerY - GLASS.top);
+          // Danger countdown bar
+          const barW = (GLASS.right - GLASS.left - 24) * dangerRatio;
+          ctx.fillStyle = '#ff4d6d';
+          roundRectPath(ctx, GLASS.left + 12, GLASS.dangerY - 6, barW, 4, 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Drop Aim Guide & Floating Current Item
+        if (state.phase === 'playing' && state.dropCooldown <= 0.14) {
+          const diff = getDiff();
+          const readyAlpha = 1 - state.dropCooldown / 0.14;
+          const r = getItemRadius(state.currentTier);
+          const ax = getEffectiveAimX();
+
+          if (diff.guideMode !== 'none') {
+            ctx.save();
+            ctx.setLineDash([4, 6]);
+            ctx.strokeStyle = `rgba(255, 224, 160, ${0.32 * readyAlpha})`;
+            ctx.lineWidth = 1.6;
+            const endY = diff.guideMode === 'short'
+              ? Math.min(GLASS.bottom - 4, GLASS.dropY + r + 92)
+              : GLASS.bottom - 4;
+            ctx.beginPath();
+            ctx.moveTo(ax, GLASS.dropY + r + 2);
+            ctx.lineTo(ax, endY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+          }
+
+          ctx.save();
+          ctx.translate(ax, GLASS.dropY);
+          ctx.globalAlpha = readyAlpha;
+          const appearScale = 0.8 + 0.2 * readyAlpha;
+          ctx.scale(appearScale, appearScale);
+          drawItem(ctx, state.currentTier, r, state.time, diff.iceHp || 2);
+
+          // Auto-drop countdown arc around floating item on harder modes
+          if (diff.autoDropTime > 0 && state.dropCooldown <= 0) {
+            const ratio = Math.max(0, Math.min(1, state.dropTimer / diff.autoDropTime));
+            const urgent = state.dropTimer <= 1.6;
+            ctx.beginPath();
+            ctx.arc(0, 0, r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+            ctx.strokeStyle = urgent ? '#ff4d6d' : 'rgba(255, 224, 102, 0.82)';
+            ctx.lineWidth = urgent ? 3.2 : 2.2;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            if (state.dropTimer <= 3.0) {
+              ctx.font = '900 12px "Zen Maru Gothic", sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.lineWidth = 3;
+              ctx.strokeStyle = 'rgba(20, 6, 24, 0.85)';
+              const secText = String(Math.ceil(state.dropTimer));
+              ctx.strokeText(secText, r + 15, -r * 0.55);
+              ctx.fillStyle = urgent ? '#ff8fab' : '#ffe066';
+              ctx.fillText(secText, r + 15, -r * 0.55);
+            }
+          }
+          ctx.restore();
+        }
+
+        // All Active Balls
+        for (const b of state.balls) {
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.scale(b.scale, b.scale);
+
+          // Soft contact shadow
+          ctx.fillStyle = 'rgba(10, 2, 18, 0.34)';
+          ctx.beginPath();
+          ctx.arc(2, 4, b.r * 0.96, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.rotate(b.angle);
+          drawItem(ctx, b.tier, b.r, state.time, b.iceHp);
+
+          if (b.inDanger && state.shakeGraceTimer <= 0) {
+            ctx.beginPath();
+            ctx.arc(0, 0, b.r + 3, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(255, 77, 109, ${0.5 + 0.5 * Math.sin(state.time * 16)})`;
+            ctx.lineWidth = 2.6;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Crystal Glass Walls & Specular Reflections
+        const activeDiff = getDiff();
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(GLASS.left, GLASS.top);
+        ctx.lineTo(GLASS.left, GLASS.bottom - GLASS.cornerR);
+        ctx.quadraticCurveTo(GLASS.left, GLASS.bottom, GLASS.left + GLASS.cornerR, GLASS.bottom);
+        ctx.lineTo(GLASS.right - GLASS.cornerR, GLASS.bottom);
+        ctx.quadraticCurveTo(GLASS.right, GLASS.bottom, GLASS.right, GLASS.bottom - GLASS.cornerR);
+        ctx.lineTo(GLASS.right, GLASS.top);
+        ctx.strokeStyle = state.feverTimer > 0
+          ? 'rgba(255, 224, 102, 0.78)'
+          : activeDiff.id === 'master'
+            ? 'rgba(216, 180, 254, 0.68)'
+            : activeDiff.id === 'hard'
+              ? 'rgba(255, 179, 200, 0.66)'
+              : 'rgba(255, 232, 198, 0.58)';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Subtle vertical specular glass highlights
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(GLASS.left + 8, GLASS.top + 18);
+        ctx.lineTo(GLASS.left + 8, GLASS.bottom - 52);
+        ctx.stroke();
+        ctx.restore();
+
+        // Sparkle Particles
+        for (const p of state.particles) {
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Floating Score Popups
+        for (const ft of state.floatingTexts) {
+          const alpha = Math.max(0, Math.min(1, (ft.life / ft.maxLife) * 1.4));
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = '900 18px "Zen Maru Gothic", sans-serif';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = 'rgba(22, 6, 30, 0.85)';
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+
+          if (ft.sub) {
+            ctx.font = '900 12px "Zen Maru Gothic", sans-serif';
+            ctx.strokeText(ft.sub, ft.x, ft.y - 18);
+            ctx.fillStyle = '#fff5f7';
+            ctx.fillText(ft.sub, ft.x, ft.y - 18);
+          }
+          ctx.restore();
+        }
+      }
+
+      /* =====================================================================
+         8. INPUT & EVENT LISTENERS
+      ===================================================================== */
+      function clientXToWorldX(clientX) {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0) return WORLD_W / 2;
+        return ((clientX - rect.left) / rect.width) * WORLD_W;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.phase !== 'playing' || state.paused) return;
+        e.preventDefault();
+        sound.init();
+        state.isDragging = true;
+        state.activePointerId = e.pointerId;
+        state.aimX = clampAimX(clientXToWorldX(e.clientX), state.currentTier);
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (state.phase !== 'playing' || state.paused) return;
+        if (state.isDragging && e.pointerId === state.activePointerId) {
+          state.aimX = clampAimX(clientXToWorldX(e.clientX), state.currentTier);
+        } else if (e.pointerType === 'mouse' && !state.isDragging) {
+          state.aimX = clampAimX(clientXToWorldX(e.clientX), state.currentTier);
+        }
+      });
+
+      function finishPointer(e, shouldDrop) {
+        if (!state.isDragging || e.pointerId !== state.activePointerId) return;
+        state.isDragging = false;
+        state.activePointerId = null;
+        if (shouldDrop && state.phase === 'playing' && !state.paused) {
+          state.aimX = clampAimX(clientXToWorldX(e.clientX), state.currentTier);
+          dropCurrentBall();
+        }
+      }
+
+      canvas.addEventListener('pointerup', (e) => finishPointer(e, true));
+      canvas.addEventListener('pointercancel', (e) => finishPointer(e, false));
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+          state.keys.left = true;
+        } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+          state.keys.right = true;
+        } else if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'KeyS') {
+          if (state.phase === 'playing' && !state.paused) {
+            e.preventDefault();
+            sound.init();
+            dropCurrentBall();
+          }
+        } else if (e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+          if (state.phase === 'playing' && !state.paused) {
+            sound.init();
+            triggerShake();
+          }
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') state.keys.left = false;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') state.keys.right = false;
+      });
+
+      btnStart.addEventListener('click', () => {
+        sound.init();
+        startNewGame();
+      });
+
+      btnRetry.addEventListener('click', () => {
+        sound.init();
+        startNewGame();
+      });
+
+      shakeBtn.addEventListener('click', () => {
+        sound.init();
+        triggerShake();
+      });
+
+      soundBtn.addEventListener('click', () => {
+        const on = sound.toggle();
+        soundIconEl.textContent = on ? '🔊' : '🔇';
+        soundLabelEl.textContent = on ? '音 ON' : '音 OFF';
+      });
+
+      function openResetModal() {
+        if (state.phase === 'start') return;
+        if (state.phase === 'gameover') {
+          startNewGame();
+          return;
+        }
+        state.paused = true;
+        state.pendingDiffId = state.difficultyId;
+        syncDiffButtons(state.pendingDiffId);
+        resetOverlay.classList.remove('hidden');
+        updateShakeUI();
+      }
+
+      resetBtn.addEventListener('click', () => {
+        sound.init();
+        openResetModal();
+      });
+
+      headerDiffBadge.addEventListener('click', () => {
+        sound.init();
+        if (state.phase === 'playing') openResetModal();
+      });
+
+      btnResetCancel.addEventListener('click', () => {
+        state.paused = false;
+        state.pendingDiffId = state.difficultyId;
+        syncDiffButtons(state.difficultyId);
+        resetOverlay.classList.add('hidden');
+        updateShakeUI();
+      });
+
+      btnResetConfirm.addEventListener('click', () => {
+        sound.init();
+        startNewGame();
+      });
+
+      diffButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sound.init();
+          const chosen = btn.dataset.diff;
+          if (state.phase === 'playing' && state.paused) {
+            state.pendingDiffId = chosen;
+            syncDiffButtons(chosen);
+          } else {
+            applyDifficulty(chosen);
+          }
+        });
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      if (typeof ResizeObserver !== 'undefined') {
+        try {
+          new ResizeObserver(resizeCanvas).observe(stageContainer);
+        } catch (_) {}
+      }
+
+      /* =====================================================================
+         9. MAIN ANIMATION LOOP & BOOTSTRAP
+      ===================================================================== */
+      function gameLoop(ts) {
+        if (!lastFrameTime) lastFrameTime = ts;
+        const rawDt = (ts - lastFrameTime) / 1000;
+        lastFrameTime = ts;
+        const dt = Math.min(Math.max(rawDt, 0.001), 0.033);
+
+        update(dt);
+        render();
+        requestAnimationFrame(gameLoop);
+      }
+
+      function bootstrap() {
+        buildBokeh();
+        initAmbientBubbles();
+        applyDifficulty('hard');
+        buildStaticIcons();
+        updateNextPreview();
+        updateFeverUI();
+        updateShakeUI();
+        resizeCanvas();
+        setTimeout(resizeCanvas, 150);
+        requestAnimationFrame(gameLoop);
+      }
+
+      window.onload = bootstrap;
+    })();
+  </script>
+</body>
+</html>
