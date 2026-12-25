@@ -1,0 +1,2046 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ギリギリ！表面張力バーテンダー</title>
+  <meta name="description" content="長押し1回勝負！あふれる直前まで注げ！泡・氷・くしゃみが襲う激ムズ表面張力チキンレース🍷🍺" />
+  <meta property="og:title" content="ギリギリ！表面張力バーテンダー" />
+  <meta property="og:description" content="長押し1回勝負！あふれる直前まで注げ！泡・氷・くしゃみが襲う激ムズ表面張力チキンレース🍷🍺" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ja_JP" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="theme-color" content="#14091e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet" />
+  <!-- Tone.js for procedural bar sound effects -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #14091e;
+      font-family: "M PLUS Rounded 1c", system-ui, -apple-system, sans-serif;
+      color: #fff7ed;
+      touch-action: none;
+    }
+
+    .font-bar {
+      font-family: "Playfair Display", Georgia, serif;
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #14091e;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Glassy amber lounge UI pills */
+    .bar-pill {
+      background: rgba(26, 12, 38, 0.86);
+      border: 2px solid rgba(255, 224, 163, 0.65);
+      box-shadow: 0 4px 0 rgba(10, 4, 18, 0.9), 0 8px 20px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .bar-card {
+      background: linear-gradient(180deg, rgba(38, 17, 54, 0.95) 0%, rgba(18, 8, 28, 0.98) 100%);
+      border: 2.5px solid #fde68a;
+      box-shadow: 0 8px 0 #0e0418, 0 22px 54px rgba(0, 0, 0, 0.72);
+    }
+
+    /* Main Pour Button */
+    #pour-dock {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: max(1.1rem, calc(0.75rem + env(safe-area-inset-bottom)));
+      display: flex;
+      justify-content: center;
+      padding: 0 1rem;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    /* Extra lift when embedded inside Gemini mobile preview so the bottom-center FAB is never hit */
+    html.in-embed #pour-dock {
+      bottom: max(5.2rem, calc(4rem + env(safe-area-inset-bottom)));
+    }
+
+    .btn-pour {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 280px;
+      height: 66px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #ffe79e 0%, #f59e0b 55%, #d97706 100%);
+      color: #261018;
+      border: 3px solid #fffbeb;
+      box-shadow: 0 7px 0 #7c2d12, 0 14px 28px rgba(245, 158, 11, 0.42), inset 0 2px 1px rgba(255, 255, 255, 0.7);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.07s ease, box-shadow 0.07s ease, filter 0.08s ease, opacity 0.15s ease;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .btn-pour.pouring {
+      transform: translateY(5px) scale(0.98);
+      background: linear-gradient(180deg, #ff8fab 0%, #e11d48 58%, #9f1239 100%);
+      color: #fff7fa;
+      border-color: #ffe4e6;
+      box-shadow: 0 2px 0 #4c0519, 0 0 32px rgba(244, 63, 94, 0.65);
+    }
+
+    .btn-pour.settling {
+      opacity: 0.72;
+      background: linear-gradient(180deg, #475569 0%, #1e293b 100%);
+      color: #fef3c7;
+      border-color: rgba(253, 230, 138, 0.6);
+      box-shadow: 0 3px 0 #0f172a;
+      cursor: default;
+    }
+
+    .btn-pour.next-ready {
+      background: linear-gradient(180deg, #6ee7b7 0%, #10b981 58%, #047857 100%);
+      color: #052e16;
+      border-color: #ecfdf5;
+      box-shadow: 0 6px 0 #064e3b, 0 12px 24px rgba(16, 185, 129, 0.45);
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #ffe79e 0%, #f59e0b 55%, #d97706 100%);
+      color: #261018;
+      border: 2.5px solid #fffbeb;
+      box-shadow: 0 6px 0 #7c2d12, 0 12px 24px rgba(245, 158, 11, 0.4);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      cursor: pointer;
+    }
+    .btn-gold:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #7c2d12;
+    }
+
+    .btn-rose {
+      background: linear-gradient(180deg, #ff758f 0%, #e11d48 100%);
+      color: #fff;
+      border: 2px solid #ffe4e6;
+      box-shadow: 0 5px 0 #881337;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      cursor: pointer;
+    }
+    .btn-rose:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #881337;
+    }
+
+    .btn-dark {
+      background: rgba(28, 13, 42, 0.9);
+      color: #fff2e2;
+      border: 2px solid rgba(253, 230, 138, 0.55);
+      box-shadow: 0 4px 0 rgba(10, 4, 18, 0.9);
+      cursor: pointer;
+    }
+    .btn-dark:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(10, 4, 18, 0.9);
+    }
+
+    /* Difficulty selector */
+    .diff-track {
+      background: rgba(12, 5, 22, 0.85);
+      border: 2px solid rgba(253, 230, 138, 0.35);
+    }
+    .diff-btn {
+      color: rgba(255, 240, 220, 0.65);
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .diff-btn.active[data-diff="normal"] {
+      background: linear-gradient(180deg, #6ee7b7, #059669);
+      color: #022c22;
+      box-shadow: 0 3px 0 #064e3b;
+    }
+    .diff-btn.active[data-diff="hard"] {
+      background: linear-gradient(180deg, #ff758f, #e11d48);
+      color: #fff;
+      box-shadow: 0 3px 0 #881337;
+    }
+    .diff-btn.active[data-diff="extreme"] {
+      background: linear-gradient(180deg, #c084fc, #7e22ce);
+      color: #fff;
+      box-shadow: 0 3px 0 #3b0764;
+    }
+
+    /* Overlays */
+    .overlay-wrap {
+      padding: max(1rem, env(safe-area-inset-top)) 0.9rem max(1.2rem, env(safe-area-inset-bottom));
+      overflow-y: auto;
+    }
+    html.in-embed .overlay-wrap {
+      padding-bottom: max(5.2rem, calc(4rem + env(safe-area-inset-bottom)));
+    }
+
+    .title-stroke {
+      text-shadow:
+        0 4px 0 #1e0a2e,
+        -2px -2px 0 #1e0a2e,
+        2px -2px 0 #1e0a2e,
+        -2px 2px 0 #1e0a2e,
+        2px 2px 0 #1e0a2e;
+    }
+
+    @keyframes pulseWarn {
+      0%, 100% { transform: translateX(-50%) scale(1); }
+      50% { transform: translateX(-50%) scale(1.07); }
+    }
+    .warn-pulse {
+      animation: pulseWarn 0.36s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.6); opacity: 0; }
+      70% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    #toast {
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #toast.hide {
+      opacity: 0;
+      transform: translate(-50%, -10px) scale(0.95);
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+  </style>
+
+  <script>
+    // Detect Gemini preview / iframe embed to lift bottom controls above the floating Gemini button
+    try {
+      const h = location.hostname || '';
+      const isEmbed = window.self !== window.top || location.protocol !== 'https:' || /usercontent\.goog|googleusercontent|gemini\.google\.com/i.test(h);
+      if (isEmbed) document.documentElement.classList.add('in-embed');
+    } catch (_) {
+      document.documentElement.classList.add('in-embed');
+    }
+  </script>
+</head>
+<body>
+  <div id="game-wrap">
+    <!-- Main Fullscreen Canvas -->
+    <canvas id="game-canvas" aria-label="ギリギリ！表面張力バーテンダー ゲーム画面"></canvas>
+
+    <!-- Top HUD -->
+    <header id="hud" class="hidden absolute top-0 left-0 right-0 z-10 pointer-events-none px-2.5 sm:px-4" style="padding-top: max(0.55rem, env(safe-area-inset-top));">
+      <div class="max-w-[520px] mx-auto flex flex-col gap-1.5">
+        <div class="flex items-center justify-between gap-1.5">
+          <!-- Round / Streak -->
+          <div class="bar-pill rounded-2xl px-3 py-1 flex items-center gap-2">
+            <span class="text-base">🍸</span>
+            <div class="leading-tight">
+              <div class="text-[9px] font-extrabold tracking-wider text-amber-200/75">ORDER</div>
+              <div class="text-base sm:text-lg font-black text-amber-300 tabular-nums"><span id="hud-round">1</span>杯目</div>
+            </div>
+          </div>
+
+          <!-- Score -->
+          <div class="bar-pill rounded-2xl px-3.5 py-1 text-center min-w-[104px]">
+            <div class="text-[9px] font-extrabold tracking-wider text-amber-200/75 leading-tight">SCORE</div>
+            <div id="hud-score" class="text-base sm:text-lg font-black text-white tabular-nums leading-tight">0</div>
+          </div>
+
+          <!-- Sound Toggle -->
+          <button id="btn-sound" type="button" aria-label="サウンド切替" class="pointer-events-auto btn-dark rounded-2xl w-11 h-11 flex items-center justify-center text-lg">
+            <span id="sound-icon">🔊</span>
+          </button>
+        </div>
+
+        <!-- Current Drink Order Ticket -->
+        <div class="flex items-center justify-center">
+          <div class="bar-pill rounded-full px-3.5 py-1 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 text-[11px] sm:text-xs font-black">
+            <span id="hud-drink-name" class="text-amber-200">🍷 赤ワイン</span>
+            <span class="text-amber-100/40">|</span>
+            <span id="hud-target" class="text-emerald-300 tabular-nums">目標 86%以上</span>
+            <span id="hud-traits" class="flex items-center gap-1.5"></span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Sneeze / Event Warning Banner -->
+    <div id="event-banner" class="hidden warn-pulse absolute left-1/2 z-20 pointer-events-none bar-pill border-rose-300 bg-rose-950/95 rounded-full px-4 py-1 text-xs sm:text-sm font-black text-rose-100 whitespace-nowrap" style="top: max(6.4rem, calc(5.8rem + env(safe-area-inset-top)));">
+      🤧 ッ…ハ…ハ…
+    </div>
+
+    <!-- Floating Toast -->
+    <div id="toast" class="hide absolute left-1/2 z-40 bar-pill border-amber-200 rounded-full px-4 py-1.5 text-xs sm:text-sm font-black text-amber-100 whitespace-nowrap" style="top: max(1rem, env(safe-area-inset-top));">
+      コピーしました！
+    </div>
+
+    <!-- Bottom Pour Action Button (Lifted safely above Gemini FAB) -->
+    <div id="pour-dock" class="hidden">
+      <button id="btn-pour" type="button" class="btn-pour">
+        <span id="pour-main-label" class="text-lg sm:text-xl font-black tracking-wider leading-none">注ぐ！（長押し）</span>
+        <span id="pour-sub-label" class="text-[10px] sm:text-[11px] font-extrabold opacity-85 mt-1 leading-none">一発勝負・離すとストップ！</span>
+      </button>
+    </div>
+
+    <!-- Start Overlay -->
+    <div id="start-overlay" class="overlay-wrap absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/45">
+      <div class="w-full max-w-[356px] bar-card rounded-[30px] p-5 sm:p-6 text-center">
+        <div class="font-bar italic text-xs sm:text-sm tracking-[0.22em] text-amber-300/90 mb-0.5">
+          MIDNIGHT BAR — POUR LIMIT
+        </div>
+        <h1 class="title-stroke text-3xl sm:text-[33px] font-black leading-tight text-amber-200 mb-1">
+          ギリギリ！<br /><span class="text-white">表面張力バーテンダー</span>
+        </h1>
+        <p class="text-xs sm:text-sm font-bold text-rose-100/90 mt-2 mb-3.5 leading-relaxed">
+          長押し<b class="text-amber-300">1回だけ</b>でグラスいっぱいに注げ！<br />
+          <span class="text-rose-300 font-black">1滴でもあふれたら即クビ…💥</span>
+        </p>
+
+        <!-- Difficulty Selector -->
+        <div class="diff-track grid grid-cols-3 gap-1 p-1 rounded-2xl mb-1.5">
+          <button type="button" class="diff-btn rounded-xl py-1.5 text-xs font-black" data-diff="normal">見習い</button>
+          <button type="button" class="diff-btn active rounded-xl py-1.5 text-xs font-black" data-diff="hard">常連 🔥</button>
+          <button type="button" class="diff-btn rounded-xl py-1.5 text-xs font-black" data-diff="extreme">店長 💀</button>
+        </div>
+        <div id="diff-desc" class="text-[11px] font-extrabold text-rose-200 mb-3 min-h-[16px]">
+          泡の膨張・氷ドボン・お客のくしゃみあり！
+        </div>
+
+        <!-- Quick Rules -->
+        <div class="bg-black/40 border border-amber-200/25 rounded-2xl px-3.5 py-2.5 text-left text-[11px] sm:text-xs font-bold text-amber-50/95 space-y-1.5 mb-3.5">
+          <div class="flex items-center gap-2"><span class="text-base">👆</span><span>画面かボタンを<b class="text-amber-300">長押しで注ぐ</b>（注ぎ直しNG！）</span></div>
+          <div class="flex items-center gap-2"><span class="text-base">🍺</span><span><b class="text-yellow-300">泡</b>は止めたあとにモコモコ膨らむ！</span></div>
+          <div class="flex items-center gap-2"><span class="text-base">🧊</span><span>上に<b class="text-cyan-300">氷</b>がある時は、離したあとにドボン！</span></div>
+          <div class="flex items-center gap-2"><span class="text-base">👑</span><span><b class="text-pink-300">99.5%〜100.0%</b>で「神の表面張力」ボーナス！</span></div>
+        </div>
+
+        <div class="flex items-center justify-center gap-4 text-xs font-extrabold text-amber-200/90 mb-3">
+          <span>🏆 連続 <b id="start-best-streak" class="text-base text-amber-300 tabular-nums">0</b>杯</span>
+          <span class="text-amber-200/35">|</span>
+          <span>🎯 最高 <b id="start-best-pct" class="text-base text-emerald-300 tabular-nums">0.0</b>%</span>
+        </div>
+
+        <button id="btn-start" type="button" class="btn-gold w-full rounded-full py-3.5 text-lg font-black tracking-wider">
+          カウンターに立つ 🍷
+        </button>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-overlay" class="hidden overlay-wrap absolute inset-0 z-30 flex flex-col items-center justify-center bg-black/60 backdrop-blur-[3px]">
+      <div class="w-full max-w-[348px] bar-card rounded-[30px] p-5 text-center">
+        <div id="go-tag" class="inline-block px-3 py-0.5 rounded-full bg-rose-500/30 border border-rose-300/70 text-[11px] font-black text-rose-200 mb-1">
+          💥 びしょ濡れ！即クビ！
+        </div>
+        <h2 id="go-rank" class="title-stroke text-2xl sm:text-[26px] font-black text-amber-300 mb-1">
+          おしぼり係からやり直し
+        </h2>
+        <p id="go-detail" class="text-[11px] sm:text-xs font-bold text-rose-100/85 mb-3">
+          生ビールがあふれてカウンター大惨事…
+        </p>
+
+        <!-- Stats -->
+        <div class="bg-black/45 border border-amber-200/25 rounded-2xl p-3.5 mb-3 space-y-2">
+          <div class="flex items-end justify-between border-b border-amber-200/20 pb-2">
+            <span class="text-xs font-extrabold text-amber-100/80">連続クリア</span>
+            <div class="flex items-baseline gap-1">
+              <span id="go-streak" class="text-3xl font-black text-amber-300 tabular-nums leading-none">0</span>
+              <span class="text-sm font-black text-amber-200">杯</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-0.5 text-center">
+            <div class="bg-white/5 rounded-xl py-1.5">
+              <div class="text-[10px] font-bold text-amber-100/70">スコア</div>
+              <div id="go-score" class="text-sm font-black text-white tabular-nums">0</div>
+            </div>
+            <div class="bg-white/5 rounded-xl py-1.5">
+              <div class="text-[10px] font-bold text-amber-100/70">今回最高</div>
+              <div class="text-sm font-black text-emerald-300 tabular-nums"><span id="go-run-pct">0.0</span>%</div>
+            </div>
+            <div class="bg-white/5 rounded-xl py-1.5">
+              <div class="text-[10px] font-bold text-amber-100/70">歴代連続</div>
+              <div class="text-sm font-black text-amber-200 tabular-nums"><span id="go-best-streak">0</span>杯</div>
+            </div>
+          </div>
+
+          <div id="go-new-record" class="hidden py-1 rounded-full bg-amber-400/25 border border-amber-300 text-xs font-black text-amber-200">
+            🎉 NEW RECORD!!
+          </div>
+        </div>
+
+        <!-- Difficulty Switcher -->
+        <div class="diff-track grid grid-cols-3 gap-1 p-1 rounded-2xl mb-3">
+          <button type="button" class="diff-btn rounded-xl py-1 text-[11px] font-black" data-diff="normal">見習い</button>
+          <button type="button" class="diff-btn active rounded-xl py-1 text-[11px] font-black" data-diff="hard">常連 🔥</button>
+          <button type="button" class="diff-btn rounded-xl py-1 text-[11px] font-black" data-diff="extreme">店長 💀</button>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <button id="btn-retry" type="button" class="btn-gold w-full rounded-full py-3 text-base sm:text-lg font-black">
+            もう1杯注ぐ！ 🍷
+          </button>
+          <button id="btn-share" type="button" class="btn-rose w-full rounded-full py-2.5 text-xs sm:text-sm font-black">
+            結果をコピーして自慢する 📤
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+         1. DIFFICULTIES, GLASS PROFILES & DRINKS
+      ===================================================================== */
+      const STORAGE_PREFIX = 'pour_limit_v1_';
+      const RIM_VOL = 0.955; // Above 95.5% forms the dramatic bulging surface-tension dome up to 100.0%!
+      const LUT_STEPS = 200;
+
+      const DIFFICULTIES = {
+        normal: {
+          id: 'normal',
+          label: '見習い',
+          emoji: '🥂',
+          speedMult: 0.78,
+          baseTarget: 0.82,
+          targetStep: 0.015,
+          maxTarget: 0.935,
+          foamMult: 0.72,
+          iceStartRound: 3,
+          sneezeStartRound: 5,
+          sneezeChance: 0.35,
+          sneezePower: 0.022,
+          fadeTargetAfter: 99,
+          desc: 'ゆっくり注げる・目標ラインもやさしめ！'
+        },
+        hard: {
+          id: 'hard',
+          label: '常連',
+          emoji: '🔥',
+          speedMult: 1.0,
+          baseTarget: 0.86,
+          targetStep: 0.014,
+          maxTarget: 0.96,
+          foamMult: 1.0,
+          iceStartRound: 2,
+          sneezeStartRound: 3,
+          sneezeChance: 0.52,
+          sneezePower: 0.032,
+          fadeTargetAfter: 99,
+          desc: '泡の膨張・氷ドボン・お客のくしゃみあり！'
+        },
+        extreme: {
+          id: 'extreme',
+          label: '店長',
+          emoji: '💀',
+          speedMult: 1.24,
+          baseTarget: 0.90,
+          targetStep: 0.012,
+          maxTarget: 0.975,
+          foamMult: 1.22,
+          iceStartRound: 2,
+          sneezeStartRound: 2,
+          sneezeChance: 0.68,
+          sneezePower: 0.04,
+          fadeTargetAfter: 5,
+          desc: '高速注ぎ・鬼泡・5杯目以降は目標ラインが消える！'
+        }
+      };
+
+      // Glass shapes: halfWidth(u) returns half-width in logical px for height u in [0, 1]
+      const GLASS_SHAPES = {
+        wine: {
+          height: 175,
+          stemH: 72,
+          baseW: 52,
+          hasHandle: false,
+          halfW: (u) => {
+            if (u < 0.12) return 22 + Math.sin((u / 0.12) * Math.PI * 0.5) * 34;
+            if (u < 0.45) return 56 + ((u - 0.12) / 0.33) * 14;
+            return 70 - ((u - 0.45) / 0.55) * 16; // Tapers inward near rim!
+          }
+        },
+        mug: {
+          height: 195,
+          stemH: 14,
+          baseW: 60,
+          hasHandle: true,
+          halfW: (u) => 56 + u * 6
+        },
+        martini: {
+          height: 145,
+          stemH: 96,
+          baseW: 56,
+          hasHandle: false,
+          halfW: (u) => 12 + u * 72 // Narrow bottom -> rockets up fast, wide rim -> slows down!
+        },
+        flute: {
+          height: 205,
+          stemH: 64,
+          baseW: 44,
+          hasHandle: false,
+          halfW: (u) => 24 + Math.sin(u * Math.PI * 0.85) * 14
+        },
+        rock: {
+          height: 155,
+          stemH: 12,
+          baseW: 66,
+          hasHandle: false,
+          halfW: (u) => 58 + u * 8
+        },
+        snifter: {
+          height: 160,
+          stemH: 48,
+          baseW: 50,
+          hasHandle: false,
+          halfW: (u) => 38 + Math.sin(u * Math.PI * 0.88 + 0.12) * 38 // Narrow neck at top -> terrifying speedup!
+        },
+        tall: {
+          height: 205,
+          stemH: 10,
+          baseW: 48,
+          hasHandle: false,
+          halfW: (u) => 42 + u * 10
+        },
+        shot: {
+          height: 122,
+          stemH: 8,
+          baseW: 36,
+          hasHandle: false,
+          halfW: (u) => 30 + u * 11
+        }
+      };
+
+      // Precompute normalized cumulative volume tables so pour velocity reacts realistically to glass curvature
+      Object.values(GLASS_SHAPES).forEach((g) => {
+        const cum = new Float32Array(LUT_STEPS + 1);
+        let sum = 0;
+        for (let i = 1; i <= LUT_STEPS; i++) {
+          const u = (i - 0.5) / LUT_STEPS;
+          const hw = g.halfW(u);
+          sum += Math.pow(hw, 1.35);
+          cum[i] = sum;
+        }
+        for (let i = 0; i <= LUT_STEPS; i++) cum[i] /= sum;
+        g.cumVol = cum;
+      });
+
+      function volToHeight(glass, vol) {
+        const v = Math.max(0, Math.min(RIM_VOL, vol)) / RIM_VOL;
+        const cum = glass.cumVol;
+        let lo = 0;
+        let hi = LUT_STEPS;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (cum[mid] < v) lo = mid + 1;
+          else hi = mid;
+        }
+        if (lo === 0) return 0;
+        const v0 = cum[lo - 1];
+        const v1 = cum[lo];
+        const t = v1 > v0 ? (v - v0) / (v1 - v0) : 0;
+        return (lo - 1 + t) / LUT_STEPS;
+      }
+
+      const DRINKS = [
+        { id: 'wine', name: '赤ワイン', emoji: '🍷', shape: 'wine', color1: '#be123c', color2: '#580a22', hi: '#fb7185', bottle: '#14532d', label: '#fef3c7', pourRate: 0.44, foamBase: 0.0, foamColor: '#fda4af', fizz: 0, iceOk: false, hint: '' },
+        { id: 'beer', name: '生ビール', emoji: '🍺', shape: 'mug', color1: '#fbbf24', color2: '#b45309', hi: '#fef08a', bottle: '#78350f', label: '#fde68a', pourRate: 0.48, foamBase: 0.115, foamColor: '#fffbeb', fizz: 1.0, iceOk: false, hint: '泡多め！' },
+        { id: 'whisky', name: 'ウイスキー', emoji: '🥃', shape: 'rock', color1: '#d97706', color2: '#78350f', hi: '#fcd34d', bottle: '#451a03', label: '#fed7aa', pourRate: 0.46, foamBase: 0.0, foamColor: '#fef3c7', fizz: 0.2, iceOk: true, hint: '' },
+        { id: 'cocktail', name: 'ピンクカクテル', emoji: '🍸', shape: 'martini', color1: '#fb7185', color2: '#be123c', hi: '#fecdd3', bottle: '#9d174d', label: '#fce7f3', pourRate: 0.45, foamBase: 0.015, foamColor: '#fff1f2', fizz: 0.4, iceOk: false, hint: '下が速い！' },
+        { id: 'champagne', name: 'シャンパン', emoji: '🥂', shape: 'flute', color1: '#fde047', color2: '#ca8a04', hi: '#fef9c3', bottle: '#064e3b', label: '#fef08a', pourRate: 0.50, foamBase: 0.075, foamColor: '#fffbeb', fizz: 1.4, iceOk: false, hint: 'シュワシュワ！' },
+        { id: 'melon', name: 'メロンソーダ', emoji: '🍈', shape: 'tall', color1: '#34d399', color2: '#047857', hi: '#a7f3d0', bottle: '#065f46', label: '#d1fae5', pourRate: 0.49, foamBase: 0.065, foamColor: '#ecfdf5', fizz: 1.2, iceOk: true, hint: '泡あり！' },
+        { id: 'brandy', name: '高級ブランデー', emoji: '🥃', shape: 'snifter', color1: '#b45309', color2: '#451a03', hi: '#f59e0b', bottle: '#292524', label: '#fde68a', pourRate: 0.47, foamBase: 0.0, foamColor: '#fef3c7', fizz: 0, iceOk: false, hint: '上で急加速！' },
+        { id: 'blue', name: 'ブルーハワイ', emoji: '🧊', shape: 'rock', color1: '#38bdf8', color2: '#0369a1', hi: '#bae6fd', bottle: '#0c4a6e', label: '#e0f2fe', pourRate: 0.47, foamBase: 0.02, foamColor: '#f0f9ff', fizz: 0.5, iceOk: true, hint: '' },
+        { id: 'shot', name: 'テキーラショット', emoji: '🔥', shape: 'shot', color1: '#facc15', color2: '#ca8a04', hi: '#fef9c3', bottle: '#713f12', label: '#ef4444', pourRate: 0.68, foamBase: 0.0, foamColor: '#fef9c3', fizz: 0, iceOk: false, hint: '超高速！' }
+      ];
+
+      const RANKS = [
+        { min: 0,  title: 'おしぼり係からやり直し' },
+        { min: 1,  title: 'びしょ濡れバイト新人' },
+        { min: 3,  title: '手が震える見習い' },
+        { min: 5,  title: '街角のほろ酔いバーテン' },
+        { min: 8,  title: '黄金の右手' },
+        { min: 12, title: '表面張力の魔術師' },
+        { min: 17, title: '分子レベルのマエストロ' },
+        { min: 24, title: '伝説のゴッドバーテンダー' }
+      ];
+
+      function getRank(streak) {
+        let t = RANKS[0].title;
+        for (const r of RANKS) if (streak >= r.min) t = r.title;
+        return t;
+      }
+
+      /* =====================================================================
+         2. SOUND ENGINE (Tone.js with rising-pitch pouring stream!)
+      ===================================================================== */
+      class BarSound {
+        constructor() {
+          this.enabled = true;
+          this.ready = false;
+          this.inited = false;
+          this.isPouringSfx = false;
+        }
+
+        init() {
+          if (this.inited) {
+            try {
+              if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+                Tone.context.resume();
+              }
+            } catch (_) {}
+            return;
+          }
+          this.inited = true;
+          if (typeof Tone === 'undefined') return;
+          try {
+            Tone.start();
+            // Filtered white noise for continuous pouring liquid
+            this.pourFilter = new Tone.Filter({ type: 'bandpass', frequency: 420, Q: 4.5 }).toDestination();
+            this.pourGain = new Tone.Gain(0).connect(this.pourFilter);
+            this.pourNoise = new Tone.Noise('pink').connect(this.pourGain).start();
+
+            this.chime = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'triangle' },
+              envelope: { attack: 0.008, decay: 0.24, sustain: 0.06, release: 0.42 }
+            }).toDestination();
+            this.chime.volume.value = -9;
+
+            this.clink = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'sine' },
+              envelope: { attack: 0.002, decay: 0.14, sustain: 0, release: 0.22 }
+            }).toDestination();
+            this.clink.volume.value = -10;
+
+            this.sfxFilter = new Tone.Filter(1200, 'bandpass').toDestination();
+            this.sfxNoise = new Tone.NoiseSynth({
+              noise: { type: 'white' },
+              envelope: { attack: 0.01, decay: 0.3, sustain: 0, release: 0.15 }
+            }).connect(this.sfxFilter);
+            this.sfxNoise.volume.value = -9;
+
+            this.ready = true;
+          } catch (_) {
+            this.ready = false;
+          }
+        }
+
+        toggle() {
+          this.enabled = !this.enabled;
+          if (!this.enabled) this.stopPour();
+          else this.init();
+          return this.enabled;
+        }
+
+        updatePour(active, fillRatio) {
+          if (!this.ready) return;
+          try {
+            if (active && this.enabled) {
+              const freq = 320 + Math.pow(Math.max(0, Math.min(1.1, fillRatio)), 1.45) * 1450;
+              this.pourFilter.frequency.rampTo(freq, 0.04);
+              this.pourGain.gain.rampTo(0.32, 0.05);
+            } else {
+              this.pourGain.gain.rampTo(0, 0.06);
+            }
+          } catch (_) {}
+        }
+
+        stopPour() {
+          this.updatePour(false, 0);
+        }
+
+        playIceDrop() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.clink.triggerAttackRelease(['D6', 'A6'], '32n', t);
+            this.clink.triggerAttackRelease('F6', '32n', t + 0.06);
+          } catch (_) {}
+        }
+
+        playSneeze() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.sfxFilter.frequency.setValueAtTime(1900, t);
+            this.sfxFilter.frequency.exponentialRampToValueAtTime(520, t + 0.26);
+            this.sfxNoise.triggerAttackRelease('8n', t);
+          } catch (_) {}
+        }
+
+        playClear(isGod) {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            const notes = isGod ? ['C5', 'E5', 'G5', 'B5', 'D6', 'G6'] : ['C5', 'E5', 'G5', 'C6'];
+            notes.forEach((n, i) => {
+              this.chime.triggerAttackRelease(n, '8n', t + i * 0.055);
+            });
+          } catch (_) {}
+        }
+
+        playSpill() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.sfxFilter.frequency.setValueAtTime(1400, t);
+            this.sfxNoise.triggerAttackRelease('4n', t);
+            ['Eb4', 'D4', 'Db4', 'C4'].forEach((n, i) => {
+              this.chime.triggerAttackRelease(n, i === 3 ? '4n' : '8n', t + 0.22 + i * 0.14);
+            });
+          } catch (_) {}
+        }
+
+        playShort() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.chime.triggerAttackRelease(['G3', 'F#3'], '8n', t);
+            this.chime.triggerAttackRelease(['F3', 'E3'], '4n', t + 0.2);
+          } catch (_) {}
+        }
+      }
+
+      const sfx = new BarSound();
+
+      /* =====================================================================
+         3. DOM REFERENCES & CANVAS
+      ===================================================================== */
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const hudEl = document.getElementById('hud');
+      const hudRoundEl = document.getElementById('hud-round');
+      const hudScoreEl = document.getElementById('hud-score');
+      const hudDrinkNameEl = document.getElementById('hud-drink-name');
+      const hudTargetEl = document.getElementById('hud-target');
+      const hudTraitsEl = document.getElementById('hud-traits');
+      const eventBannerEl = document.getElementById('event-banner');
+      const toastEl = document.getElementById('toast');
+
+      const pourDockEl = document.getElementById('pour-dock');
+      const btnPour = document.getElementById('btn-pour');
+      const pourMainLabel = document.getElementById('pour-main-label');
+      const pourSubLabel = document.getElementById('pour-sub-label');
+
+      const startOverlay = document.getElementById('start-overlay');
+      const gameoverOverlay = document.getElementById('gameover-overlay');
+      const diffDescEl = document.getElementById('diff-desc');
+      const startBestStreakEl = document.getElementById('start-best-streak');
+      const startBestPctEl = document.getElementById('start-best-pct');
+      const btnStart = document.getElementById('btn-start');
+      const btnRetry = document.getElementById('btn-retry');
+      const btnShare = document.getElementById('btn-share');
+      const btnSound = document.getElementById('btn-sound');
+      const soundIconEl = document.getElementById('sound-icon');
+      const diffButtons = document.querySelectorAll('.diff-btn[data-diff]');
+
+      const goTagEl = document.getElementById('go-tag');
+      const goRankEl = document.getElementById('go-rank');
+      const goDetailEl = document.getElementById('go-detail');
+      const goStreakEl = document.getElementById('go-streak');
+      const goScoreEl = document.getElementById('go-score');
+      const goRunPctEl = document.getElementById('go-run-pct');
+      const goBestStreakEl = document.getElementById('go-best-streak');
+      const goNewRecordEl = document.getElementById('go-new-record');
+
+      let viewW = window.innerWidth;
+      let viewH = window.innerHeight;
+      let toastTimer = null;
+
+      /* =====================================================================
+         4. GAME STATE
+      ===================================================================== */
+      const state = {
+        phase: 'start', // 'start' | 'playing' | 'gameover'
+        roundPhase: 'ready', // 'ready' | 'pouring' | 'settling' | 'clear' | 'fail'
+        diffId: 'hard',
+        time: 0,
+
+        // Run stats
+        round: 1,
+        streak: 0,
+        score: 0,
+        runBestPct: 0,
+        bestStreak: 0,
+        bestPct: 0,
+        newRecord: false,
+        failReason: 'spill', // 'spill' | 'short'
+        failNote: '',
+
+        // Current order
+        drink: DRINKS[0],
+        glass: GLASS_SHAPES.wine,
+        targetVol: 0.86,
+        liquidVol: 0,
+        foamVol: 0,
+        pendingFoam: 0,
+        pendingTailVol: 0,
+        totalVol: 0,
+        displayPct: 0,
+        finalPct: 0,
+        gradeText: '',
+        gradeColor: '#fde047',
+        resultTimer: 0,
+        settleTimer: 0,
+        targetAlpha: 1,
+
+        // Pouring bottle & stream
+        isHolding: false,
+        bottleTilt: 0,
+        streamActive: false,
+        streamAlpha: 0,
+
+        // Slosh wave oscillator
+        wave: 0,
+        waveVel: 0,
+        shakeTime: 0,
+        shakeMag: 0,
+
+        // Ice cubes (drop after player releases!)
+        iceCount: 0,
+        iceCubes: [], // { state: 'wait'|'fall'|'float', xOff, y, vy, size, vol, rot, vrot, dropDelay }
+
+        // Customer sneeze gimmick (triggers mid-pour or shortly after)
+        sneeze: {
+          active: false,
+          state: 'idle', // 'idle' | 'warn' | 'boom' | 'done'
+          triggerVol: 0.62,
+          timer: 0
+        },
+
+        // Visual FX
+        bubbles: [],
+        particles: [],
+        overflowDrops: [],
+        puddleW: 0,
+        shelfBottles: []
+      };
+
+      function getDiff() {
+        return DIFFICULTIES[state.diffId] || DIFFICULTIES.hard;
+      }
+
+      /* =====================================================================
+         5. STORAGE & DIFFICULTY HELPERS
+      ===================================================================== */
+      function loadRecords(diffId = state.diffId) {
+        let s = 0;
+        let p = 0;
+        try {
+          s = parseInt(localStorage.getItem(`${STORAGE_PREFIX}${diffId}_streak`) || '0', 10) || 0;
+          p = parseFloat(localStorage.getItem(`${STORAGE_PREFIX}${diffId}_pct`) || '0') || 0;
+        } catch (_) {}
+        state.bestStreak = s;
+        state.bestPct = p;
+        startBestStreakEl.textContent = String(s);
+        startBestPctEl.textContent = p.toFixed(1);
+        goBestStreakEl.textContent = String(s);
+      }
+
+      function saveRecords() {
+        try {
+          localStorage.setItem(`${STORAGE_PREFIX}${state.diffId}_streak`, String(state.bestStreak));
+          localStorage.setItem(`${STORAGE_PREFIX}${state.diffId}_pct`, state.bestPct.toFixed(1));
+        } catch (_) {}
+      }
+
+      function setDifficulty(id) {
+        const diff = DIFFICULTIES[id] || DIFFICULTIES.hard;
+        state.diffId = diff.id;
+        diffButtons.forEach((b) => b.classList.toggle('active', b.dataset.diff === diff.id));
+        diffDescEl.textContent = diff.desc;
+        loadRecords(diff.id);
+      }
+
+      function showToast(msg, dur = 2000) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hide');
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+          toastEl.classList.add('hide');
+        }, dur);
+      }
+
+      function initShelfBottles() {
+        state.shelfBottles = [];
+        const colors = ['#14532d', '#7f1d1d', '#78350f', '#1e3a8a', '#581c87', '#065f46', '#9a3412', '#3f6212'];
+        for (let row = 0; row < 2; row++) {
+          for (let i = 0; i < 11; i++) {
+            state.shelfBottles.push({
+              row,
+              u: (i + 0.5 + (Math.random() - 0.5) * 0.22) / 11,
+              h: 44 + Math.random() * 24,
+              w: 16 + Math.random() * 8,
+              color: colors[(row * 5 + i * 3) % colors.length]
+            });
+          }
+        }
+      }
+
+      /* =====================================================================
+         6. ORDER SETUP & GAME FLOW
+      ===================================================================== */
+      function getGlassLayout() {
+        const isEmbed = document.documentElement.classList.contains('in-embed');
+        const bottomReserve = isEmbed ? 178 : 118;
+        const topReserve = 128;
+        const availH = Math.max(240, viewH - topReserve - bottomReserve);
+        const totalGlassH = state.glass.height + state.glass.stemH + 14;
+        const scale = Math.min(viewW / 320, availH / (totalGlassH + 110), 1.32);
+        const cx = viewW * 0.5;
+        const counterY = viewH - bottomReserve - 16;
+        const rimY = counterY - (state.glass.height + state.glass.stemH) * scale;
+        const bowlBottomY = rimY + state.glass.height * scale;
+        return { cx, counterY, rimY, bowlBottomY, scale };
+      }
+
+      function pickDrinkForRound(round) {
+        if (round === 1) return DRINKS[0]; // Red wine classic opener
+        if (round === 2) return DRINKS[1]; // Beer so player immediately experiences foam!
+        const pool = round >= 4 ? DRINKS : DRINKS.slice(0, DRINKS.length - 1);
+        let picked = pool[Math.floor(Math.random() * pool.length)];
+        if (picked.id === state.drink.id) {
+          picked = pool[(pool.indexOf(picked) + 1) % pool.length];
+        }
+        return picked;
+      }
+
+      function setupRound(round) {
+        const diff = getDiff();
+        state.round = round;
+        state.roundPhase = 'ready';
+        state.drink = pickDrinkForRound(round);
+        state.glass = GLASS_SHAPES[state.drink.shape];
+
+        // Target threshold rises gradually
+        const rawTarget = diff.baseTarget + (round - 1) * diff.targetStep;
+        state.targetVol = Math.min(diff.maxTarget, Math.round(rawTarget * 100) / 100);
+
+        state.liquidVol = 0;
+        state.foamVol = 0;
+        state.pendingFoam = 0;
+        state.pendingTailVol = 0;
+        state.totalVol = 0;
+        state.displayPct = 0;
+        state.finalPct = 0;
+        state.targetAlpha = 1;
+        state.isHolding = false;
+        state.bottleTilt = 0;
+        state.streamActive = false;
+        state.streamAlpha = 0;
+        state.wave = 0;
+        state.waveVel = 0;
+        state.settleTimer = 0;
+        state.resultTimer = 0;
+        state.bubbles = [];
+        state.particles = [];
+        state.overflowDrops = [];
+        state.puddleW = 0;
+        eventBannerEl.classList.add('hidden');
+
+        // Ice cube gimmick (drops right after player releases!)
+        state.iceCubes = [];
+        state.iceCount = 0;
+        if (state.drink.iceOk && round >= diff.iceStartRound) {
+          const maxIce = (diff.id === 'extreme' && round >= 4) || round >= 6 ? 2 : 1;
+          state.iceCount = Math.random() < 0.78 ? (Math.random() < 0.45 ? maxIce : 1) : 0;
+        }
+        for (let i = 0; i < state.iceCount; i++) {
+          state.iceCubes.push({
+            state: 'wait',
+            xOff: state.iceCount === 1 ? 0 : (i === 0 ? -18 : 18),
+            y: -62 - i * 26, // Relative to rimY in unscaled glass px
+            vy: 0,
+            size: 24,
+            vol: 0.052 + Math.random() * 0.014, // ~5.2% - 6.6% each
+            rot: (i === 0 ? -0.18 : 0.22),
+            vrot: 0,
+            dropDelay: 0.16 + i * 0.22
+          });
+        }
+
+        // Customer sneeze gimmick
+        const hasSneeze = round >= diff.sneezeStartRound && Math.random() < diff.sneezeChance;
+        state.sneeze = {
+          active: hasSneeze,
+          state: 'idle',
+          triggerVol: 0.48 + Math.random() * 0.24,
+          timer: 0
+        };
+
+        // Update HUD order ticket
+        hudRoundEl.textContent = String(round);
+        hudScoreEl.textContent = state.score.toLocaleString();
+        hudDrinkNameEl.textContent = `${state.drink.emoji} ${state.drink.name}`;
+        hudTargetEl.textContent = `目標 ${Math.round(state.targetVol * 100)}%以上`;
+
+        const traits = [];
+        if (state.drink.foamBase >= 0.06) traits.push('<span class="px-1.5 py-0.2 rounded-full bg-amber-400/25 border border-amber-300/60 text-amber-200">🍺 泡あり</span>');
+        if (state.iceCount > 0) traits.push(`<span class="px-1.5 py-0.2 rounded-full bg-cyan-400/25 border border-cyan-300/60 text-cyan-200">🧊 氷×${state.iceCount}</span>`);
+        if (hasSneeze) traits.push('<span class="px-1.5 py-0.2 rounded-full bg-rose-400/25 border border-rose-300/60 text-rose-200">🤧 ムズムズ</span>');
+        if (round >= diff.fadeTargetAfter) traits.push('<span class="px-1.5 py-0.2 rounded-full bg-purple-400/25 border border-purple-300/60 text-purple-200">🫣 線消滅</span>');
+        if (traits.length === 0 && state.drink.hint) {
+          traits.push(`<span class="px-1.5 py-0.2 rounded-full bg-white/10 text-amber-100/90">${state.drink.hint}</span>`);
+        }
+        hudTraitsEl.innerHTML = traits.join('');
+
+        setPourButtonMode('ready');
+      }
+
+      function setPourButtonMode(mode) {
+        btnPour.classList.remove('pouring', 'settling', 'next-ready');
+        if (mode === 'ready') {
+          pourMainLabel.textContent = '注ぐ！（長押し）';
+          pourSubLabel.textContent = '一発勝負・離すとストップ！';
+        } else if (mode === 'pouring') {
+          btnPour.classList.add('pouring');
+          pourMainLabel.textContent = 'ドボドボ注入中…！';
+          pourSubLabel.textContent = 'ちょうどいい所で離して！';
+        } else if (mode === 'settling') {
+          btnPour.classList.add('settling');
+          pourMainLabel.textContent = 'ドキドキ…判定中…';
+          pourSubLabel.textContent = state.iceCount > 0 ? '🧊 氷が落ちてくる！' : (state.drink.foamBase >= 0.06 ? '🍺 泡に気をつけて！' : 'こぼれるな…！');
+        } else if (mode === 'clear') {
+          btnPour.classList.add('next-ready');
+          pourMainLabel.textContent = '次のオーダーへ ▶';
+          pourSubLabel.textContent = 'タップですぐ進む';
+        }
+      }
+
+      function startGame() {
+        state.phase = 'playing';
+        state.streak = 0;
+        state.score = 0;
+        state.runBestPct = 0;
+        state.newRecord = false;
+
+        startOverlay.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+        hudEl.classList.remove('hidden');
+        pourDockEl.classList.remove('hidden');
+
+        setupRound(1);
+      }
+
+      function beginPour() {
+        if (state.phase !== 'playing') return;
+        if (state.roundPhase === 'clear') {
+          setupRound(state.round + 1);
+          return;
+        }
+        if (state.roundPhase !== 'ready') return;
+        state.roundPhase = 'pouring';
+        state.isHolding = true;
+        state.streamActive = true;
+        setPourButtonMode('pouring');
+      }
+
+      function stopPour() {
+        if (!state.isHolding) return;
+        state.isHolding = false;
+        if (state.roundPhase !== 'pouring') return;
+
+        state.roundPhase = 'settling';
+        state.streamActive = false;
+        sfx.stopPour();
+        // Tiny predictable mid-air stream tail
+        state.pendingTailVol = 0.012 * getDiff().speedMult;
+        // Post-pour foam expansion for bubbly drinks
+        const foamVariance = 0.88 + Math.random() * 0.24;
+        state.pendingFoam = state.drink.foamBase * getDiff().foamMult * foamVariance * Math.min(1, state.liquidVol / 0.55);
+        state.settleTimer = 0.78 + (state.pendingFoam > 0.01 ? 0.58 : 0) + state.iceCount * 0.34;
+        setPourButtonMode('settling');
+      }
+
+      function spawnParticles(x, y, color, count = 14, speed = 220, grav = 520) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const s = speed * (0.3 + Math.random() * 0.8);
+          state.particles.push({
+            x, y,
+            vx: Math.cos(a) * s,
+            vy: Math.sin(a) * s - 80,
+            r: 2.5 + Math.random() * 4,
+            color,
+            grav,
+            life: 0.5 + Math.random() * 0.5,
+            maxLife: 1.0
+          });
+        }
+      }
+
+      function triggerShake(mag, dur) {
+        state.shakeMag = Math.max(state.shakeMag, mag);
+        state.shakeTime = Math.max(state.shakeTime, dur);
+      }
+
+      function triggerSpill(note = '') {
+        if (state.roundPhase === 'fail' || state.roundPhase === 'clear') return;
+        state.roundPhase = 'fail';
+        state.isHolding = false;
+        state.streamActive = false;
+        state.failReason = 'spill';
+        state.failNote = note || `${state.drink.name}があふれてカウンター大惨事！`;
+        state.finalPct = Math.min(125, state.totalVol * 100);
+        state.resultTimer = 0;
+        sfx.stopPour();
+        sfx.playSpill();
+        triggerShake(10, 0.32);
+        eventBannerEl.classList.add('hidden');
+        pourDockEl.classList.add('hidden');
+
+        // Spawn overflow cascades from both sides of the rim
+        const { cx, rimY, scale } = getGlassLayout();
+        const rimHW = state.glass.halfW(1) * scale;
+        for (let i = 0; i < 24; i++) {
+          const side = i % 2 === 0 ? -1 : 1;
+          state.overflowDrops.push({
+            x: cx + side * (rimHW - 2 + Math.random() * 8),
+            y: rimY + Math.random() * 6,
+            vx: side * (22 + Math.random() * 75),
+            vy: -30 + Math.random() * 50,
+            r: 3.5 + Math.random() * 4,
+            color: state.foamVol > 0.03 && i % 3 === 0 ? state.drink.foamColor : state.drink.color1
+          });
+        }
+        spawnParticles(cx, rimY, state.drink.hi, 18, 210);
+        finalizeRecords();
+      }
+
+      function triggerShort() {
+        if (state.roundPhase === 'fail' || state.roundPhase === 'clear') return;
+        state.roundPhase = 'fail';
+        state.failReason = 'short';
+        state.finalPct = state.totalVol * 100;
+        const shortBy = Math.max(0.1, state.targetVol * 100 - state.finalPct);
+        state.failNote = `目標まであと ${shortBy.toFixed(1)}% 足りず、お客さんに「少なっ！」と言われた…`;
+        state.resultTimer = 0;
+        sfx.playShort();
+        eventBannerEl.classList.add('hidden');
+        pourDockEl.classList.add('hidden');
+        finalizeRecords();
+      }
+
+      function triggerClear() {
+        state.roundPhase = 'clear';
+        const pct = Math.min(100.0, Math.round(state.totalVol * 1000) / 10);
+        state.finalPct = pct;
+        state.displayPct = pct;
+        state.streak += 1;
+        if (pct > state.runBestPct) state.runBestPct = pct;
+
+        let basePts = 100;
+        let isGod = false;
+        if (pct >= 99.5) {
+          state.gradeText = '👑 神の表面張力！！';
+          state.gradeColor = '#fde047';
+          basePts = 500;
+          isGod = true;
+        } else if (pct >= 98.0) {
+          state.gradeText = '✨ 極上ギリギリ！';
+          state.gradeColor = '#6ee7b7';
+          basePts = 300;
+        } else if (pct >= 95.0) {
+          state.gradeText = '👍 ナイス表面張力！';
+          state.gradeColor = '#bae6fd';
+          basePts = 180;
+        } else {
+          state.gradeText = '😅 セーフ！';
+          state.gradeColor = '#fed7aa';
+          basePts = 110;
+        }
+
+        const mult = state.diffId === 'extreme' ? 2 : (state.diffId === 'hard' ? 1.5 : 1);
+        state.score += Math.round(basePts * mult);
+        hudScoreEl.textContent = state.score.toLocaleString();
+
+        sfx.playClear(isGod);
+        eventBannerEl.classList.add('hidden');
+        const { cx, rimY } = getGlassLayout();
+        spawnParticles(cx, rimY - 12, state.gradeColor, isGod ? 32 : 16, isGod ? 290 : 200, 320);
+        if (isGod) spawnParticles(cx, rimY - 12, '#ff8fab', 18, 250, 300);
+
+        state.resultTimer = 0;
+        setPourButtonMode('clear');
+        finalizeRecords(false);
+      }
+
+      function finalizeRecords(markNew = true) {
+        if (state.streak > state.bestStreak) {
+          state.bestStreak = state.streak;
+          if (markNew || true) state.newRecord = true;
+          saveRecords();
+        }
+        if (state.runBestPct > state.bestPct) {
+          state.bestPct = state.runBestPct;
+          saveRecords();
+        }
+      }
+
+      function openGameOver() {
+        state.phase = 'gameover';
+        hudEl.classList.add('hidden');
+        pourDockEl.classList.add('hidden');
+        const diff = getDiff();
+
+        if (state.failReason === 'spill') {
+          goTagEl.textContent = `💥 びしょ濡れ！即クビ！（${diff.label}）`;
+        } else {
+          goTagEl.textContent = `😒 クレーム発生！（${diff.label}）`;
+        }
+        goRankEl.textContent = getRank(state.streak);
+        goDetailEl.textContent = state.failNote;
+        goStreakEl.textContent = String(state.streak);
+        goScoreEl.textContent = state.score.toLocaleString();
+        goRunPctEl.textContent = state.runBestPct.toFixed(1);
+        goBestStreakEl.textContent = String(state.bestStreak);
+        goNewRecordEl.classList.toggle('hidden', !state.newRecord);
+        setDifficulty(state.diffId);
+        gameoverOverlay.classList.remove('hidden');
+      }
+
+      /* =====================================================================
+         7. UPDATE LOOP
+      ===================================================================== */
+      function update(dt) {
+        state.time += dt;
+
+        if (state.shakeTime > 0) {
+          state.shakeTime = Math.max(0, state.shakeTime - dt);
+          if (state.shakeTime === 0) state.shakeMag = 0;
+        }
+
+        // Start screen demo glass shimmer
+        if (state.phase === 'start') {
+          state.drink = DRINKS[0];
+          state.glass = GLASS_SHAPES.wine;
+          state.liquidVol = 0.985 + Math.sin(state.time * 1.8) * 0.008;
+          state.foamVol = 0;
+          state.totalVol = state.liquidVol;
+          state.wave = Math.sin(state.time * 2.4) * 0.004;
+          return;
+        }
+
+        // Update particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.life -= dt;
+          if (p.life <= 0) { state.particles.splice(i, 1); continue; }
+          p.vy += p.grav * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+        }
+
+        // Update overflow drops & puddle on counter
+        const layout = getGlassLayout();
+        for (let i = state.overflowDrops.length - 1; i >= 0; i--) {
+          const d = state.overflowDrops[i];
+          d.vy += 680 * dt;
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          if (d.y >= layout.counterY - 2) {
+            state.puddleW = Math.min(260, state.puddleW + 9);
+            state.overflowDrops.splice(i, 1);
+          }
+        }
+        if (state.roundPhase === 'fail' && state.failReason === 'spill' && Math.random() < dt * 14 && state.resultTimer < 1.1) {
+          const side = Math.random() < 0.5 ? -1 : 1;
+          const rimHW = state.glass.halfW(1) * layout.scale;
+          state.overflowDrops.push({
+            x: layout.cx + side * (rimHW - 1 + Math.random() * 5),
+            y: layout.rimY + 2,
+            vx: side * (10 + Math.random() * 35),
+            vy: 15,
+            r: 3 + Math.random() * 3,
+            color: state.drink.color1
+          });
+        }
+
+        // Rising fizzy bubbles inside liquid
+        if (state.drink.fizz > 0 && state.liquidVol > 0.05 && Math.random() < dt * 22 * state.drink.fizz) {
+          state.bubbles.push({
+            u: Math.random() * Math.min(0.9, state.liquidVol),
+            xRatio: (Math.random() - 0.5) * 1.45,
+            r: 1.5 + Math.random() * 2.5,
+            spd: 0.35 + Math.random() * 0.45
+          });
+        }
+        const topU = volToHeight(state.glass, state.liquidVol);
+        for (let i = state.bubbles.length - 1; i >= 0; i--) {
+          const b = state.bubbles[i];
+          b.u += b.spd * dt;
+          if (b.u >= topU) state.bubbles.splice(i, 1);
+        }
+
+        if (state.phase !== 'playing') return;
+
+        const diff = getDiff();
+
+        // Bottle tilt & stream alpha
+        const targetTilt = state.streamActive ? 1 : 0;
+        state.bottleTilt += (targetTilt - state.bottleTilt) * Math.min(1, dt * 13);
+        const targetStream = state.streamActive ? 1 : 0;
+        state.streamAlpha += (targetStream - state.streamAlpha) * Math.min(1, dt * 18);
+
+        // Fade out target line on high rounds in Extreme mode once pouring begins
+        if (state.round >= diff.fadeTargetAfter && state.roundPhase !== 'ready') {
+          state.targetAlpha = Math.max(0.06, state.targetAlpha - dt * 1.8);
+        }
+
+        // Slosh wave spring-damper
+        const waveK = 48;
+        const waveDamp = 3.6;
+        state.waveVel += (-state.wave * waveK - state.waveVel * waveDamp) * dt;
+        state.wave += state.waveVel * dt;
+
+        // Pouring phase
+        if (state.roundPhase === 'pouring') {
+          const rate = state.drink.pourRate * diff.speedMult;
+          state.liquidVol += rate * dt;
+          // Small continuous foam & gentle splash while pouring
+          if (state.drink.foamBase > 0) {
+            state.foamVol += rate * state.drink.foamBase * diff.foamMult * 0.38 * dt;
+          }
+          state.waveVel += (Math.sin(state.time * 22) * 0.16) * dt;
+          sfx.updatePour(true, state.liquidVol + state.foamVol);
+
+          // Sneeze trigger check
+          if (state.sneeze.active && state.sneeze.state === 'idle' && state.liquidVol + state.foamVol >= state.sneeze.triggerVol) {
+            state.sneeze.state = 'warn';
+            state.sneeze.timer = 0.72;
+            eventBannerEl.textContent = '🤧 ッ…ハ…ハ…';
+            eventBannerEl.classList.remove('hidden');
+          }
+        } else {
+          sfx.updatePour(false, 0);
+        }
+
+        // Customer sneeze progression (runs during pouring or settling)
+        if (state.sneeze.state === 'warn') {
+          state.sneeze.timer -= dt;
+          if (state.sneeze.timer <= 0) {
+            state.sneeze.state = 'boom';
+            state.sneeze.timer = 0.55;
+            eventBannerEl.textContent = '🤧 ハクション！！';
+            sfx.playSneeze();
+            triggerShake(8.5, 0.28);
+            const dir = Math.random() < 0.5 ? -1 : 1;
+            state.waveVel += dir * diff.sneezePower * 16;
+          }
+        } else if (state.sneeze.state === 'boom') {
+          state.sneeze.timer -= dt;
+          if (state.sneeze.timer <= 0) {
+            state.sneeze.state = 'done';
+            eventBannerEl.classList.add('hidden');
+          }
+        }
+
+        // Settling phase: tail drops, foam expansion, ice drops!
+        if (state.roundPhase === 'settling') {
+          // 1. Mid-air stream tail
+          if (state.pendingTailVol > 0) {
+            const add = Math.min(state.pendingTailVol, dt * 0.09);
+            state.liquidVol += add;
+            state.pendingTailVol -= add;
+          }
+
+          // 2. Post-pour foam bloom (beer / champagne / soda)
+          if (state.pendingFoam > 0) {
+            const grow = state.pendingFoam * Math.min(1, dt * 3.4);
+            state.foamVol += grow;
+            state.pendingFoam -= grow;
+            if (state.pendingFoam < 0.0005) {
+              state.foamVol += state.pendingFoam;
+              state.pendingFoam = 0;
+            }
+          }
+
+          // 3. Ice cubes drop in!
+          let anyIcePending = false;
+          for (const cube of state.iceCubes) {
+            if (cube.state === 'wait') {
+              anyIcePending = true;
+              cube.dropDelay -= dt;
+              if (cube.dropDelay <= 0) {
+                cube.state = 'fall';
+                cube.vy = 120;
+                cube.vrot = (Math.random() - 0.5) * 8;
+              }
+            } else if (cube.state === 'fall') {
+              anyIcePending = true;
+              cube.vy += 1250 * dt;
+              cube.y += cube.vy * dt;
+              cube.rot += cube.vrot * dt;
+              const surfaceY = (1 - volToHeight(state.glass, state.liquidVol)) * state.glass.height;
+              if (cube.y >= surfaceY + 8) {
+                cube.state = 'float';
+                cube.y = surfaceY + 8;
+                state.liquidVol += cube.vol; // Displacement jump!
+                state.waveVel += (cube.xOff >= 0 ? 1 : -1) * 0.34;
+                sfx.playIceDrop();
+                triggerShake(4.5, 0.14);
+                spawnParticles(layout.cx + cube.xOff * layout.scale, layout.rimY + surfaceY * layout.scale, '#e0f2fe', 10, 170);
+              }
+            }
+          }
+
+          state.settleTimer -= dt;
+          if (state.settleTimer <= 0 && state.pendingTailVol <= 0 && state.pendingFoam <= 0 && !anyIcePending) {
+            state.totalVol = state.liquidVol + state.foamVol;
+            if (state.totalVol > 1.0005) {
+              const cause = state.iceCount > 0 ? '氷がドボンして' : (state.foamVol > 0.05 ? '泡がモコモコ膨らんで' : '');
+              triggerSpill(`${state.drink.name}が${cause}あふれたァァ！`);
+            } else if (state.totalVol < state.targetVol - 0.0005) {
+              triggerShort();
+            } else {
+              triggerClear();
+            }
+            return;
+          }
+        }
+
+        // Update floating ice cubes to bob gently on the liquid surface
+        for (const cube of state.iceCubes) {
+          if (cube.state === 'float') {
+            const surfY = (1 - volToHeight(state.glass, state.liquidVol)) * state.glass.height;
+            const targetY = surfY + 10 + Math.sin(state.time * 4 + cube.xOff) * 2.5;
+            cube.y += (targetY - cube.y) * Math.min(1, dt * 10);
+            cube.rot += (state.wave * 1.4 - cube.rot * 0.2) * dt;
+          }
+        }
+
+        // Continuous overflow check (if you hold way too long, or wave spills over)
+        state.totalVol = state.liquidVol + state.foamVol;
+        if (state.roundPhase === 'pouring' || state.roundPhase === 'settling') {
+          const sloshPenalty = Math.abs(state.wave) * (state.totalVol > RIM_VOL ? 0.55 : 0.25);
+          if (state.totalVol + sloshPenalty > 1.002) {
+            const note = state.sneeze.state === 'boom'
+              ? `お客さんのくしゃみで${state.drink.name}が飛び散った！！`
+              : `${state.drink.name}があふれてカウンターびしょ濡れ！`;
+            triggerSpill(note);
+            return;
+          }
+        }
+
+        // Result timers
+        if (state.roundPhase === 'clear') {
+          state.resultTimer += dt;
+          if (state.resultTimer >= 1.95) {
+            setupRound(state.round + 1);
+          }
+        } else if (state.roundPhase === 'fail') {
+          state.resultTimer += dt;
+          if (state.resultTimer >= 1.35) {
+            openGameOver();
+          }
+        }
+      }
+
+      /* =====================================================================
+         8. RENDERING
+      ===================================================================== */
+      function roundRect(x, y, w, h, r) {
+        const rad = Math.min(r, w * 0.5, h * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
+      }
+
+      function traceGlassBowl(glass, pad = 0) {
+        const h = glass.height;
+        const steps = 36;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const u = 1 - i / steps;
+          const x = -(glass.halfW(u) - pad);
+          const y = (1 - u) * h;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        for (let i = 0; i <= steps; i++) {
+          const u = i / steps;
+          const x = glass.halfW(u) - pad;
+          const y = (1 - u) * h;
+          ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+      }
+
+      function drawBackground(counterY) {
+        // Deep moody lounge wall
+        const bg = ctx.createLinearGradient(0, 0, 0, viewH);
+        bg.addColorStop(0, '#12071d');
+        bg.addColorStop(0.55, '#2b1236');
+        bg.addColorStop(1, '#1a0a18');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // Warm backlit liquor shelves
+        for (let row = 0; row < 2; row++) {
+          const sy = counterY - 240 - row * 105;
+          if (sy < 20) continue;
+          const glow = ctx.createLinearGradient(0, sy - 60, 0, sy);
+          glow.addColorStop(0, 'rgba(251, 191, 36, 0)');
+          glow.addColorStop(1, 'rgba(251, 191, 36, 0.14)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, sy - 60, viewW, 60);
+
+          for (const b of state.shelfBottles) {
+            if (b.row !== row) continue;
+            const bx = b.u * viewW;
+            ctx.fillStyle = b.color;
+            ctx.globalAlpha = 0.48;
+            roundRect(bx - b.w * 0.5, sy - b.h * 0.72, b.w, b.h * 0.72, 3);
+            ctx.fill();
+            ctx.fillRect(bx - b.w * 0.22, sy - b.h, b.w * 0.44, b.h * 0.3);
+          }
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = '#3b1824';
+          ctx.fillRect(0, sy, viewW, 8);
+        }
+
+        // Overhead warm spotlight cone on the glass
+        const spot = ctx.createRadialGradient(viewW * 0.5, counterY - 120, 20, viewW * 0.5, counterY - 120, Math.max(viewW * 0.55, 260));
+        spot.addColorStop(0, 'rgba(255, 230, 165, 0.22)');
+        spot.addColorStop(0.55, 'rgba(255, 190, 120, 0.06)');
+        spot.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = spot;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // Glossy mahogany bar counter
+        const wood = ctx.createLinearGradient(0, counterY - 8, 0, viewH);
+        wood.addColorStop(0, '#7c3f2c');
+        wood.addColorStop(0.08, '#53251a');
+        wood.addColorStop(0.3, '#331411');
+        wood.addColorStop(1, '#140608');
+        ctx.fillStyle = wood;
+        ctx.fillRect(0, counterY - 8, viewW, viewH - counterY + 12);
+
+        // Counter edge highlight
+        ctx.fillStyle = 'rgba(255, 224, 178, 0.26)';
+        ctx.fillRect(0, counterY - 8, viewW, 3);
+      }
+
+      function drawBottleAndStream() {
+        const { cx, rimY, scale } = getGlassLayout();
+        const spoutX = cx + 6 * scale;
+        const spoutY = rimY - 78 * scale;
+
+        // Pouring liquid stream
+        if (state.streamAlpha > 0.02 && state.bottleTilt > 0.25) {
+          const liqU = volToHeight(state.glass, state.liquidVol + state.foamVol);
+          const hitY = rimY + (1 - liqU) * state.glass.height * scale;
+          ctx.save();
+          ctx.globalAlpha = state.streamAlpha;
+          ctx.strokeStyle = state.drink.color1;
+          ctx.lineWidth = (7 + Math.sin(state.time * 36) * 1.1) * scale;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(spoutX, spoutY + 4 * scale);
+          ctx.quadraticCurveTo(spoutX - 6 * scale, (spoutY + hitY) * 0.5, cx, hitY + 4 * scale);
+          ctx.stroke();
+
+          ctx.strokeStyle = state.drink.hi;
+          ctx.lineWidth = 2.4 * scale;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Bottle tilted above the right side of the glass
+        if (state.phase === 'playing') {
+          ctx.save();
+          const restX = cx + 98 * scale;
+          const restY = rimY - 122 * scale;
+          const bx = restX + (spoutX - restX) * state.bottleTilt;
+          const by = restY + (spoutY - restY) * state.bottleTilt;
+          ctx.translate(bx, by);
+          ctx.scale(scale, scale);
+          ctx.rotate(-0.45 - state.bottleTilt * 1.48); // Pivots around spout!
+
+          // Neck
+          roundRect(-8, -42, 16, 44, 3);
+          ctx.fillStyle = state.drink.bottle;
+          ctx.fill();
+          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+          ctx.stroke();
+
+          // Body
+          roundRect(-24, -126, 48, 88, 12);
+          ctx.fillStyle = state.drink.bottle;
+          ctx.fill();
+          ctx.stroke();
+
+          // Label
+          ctx.fillStyle = state.drink.label;
+          roundRect(-20, -104, 40, 42, 4);
+          ctx.fill();
+          ctx.fillStyle = '#292524';
+          ctx.font = '900 10px "Playfair Display", serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('BAR', 0, -80);
+
+          ctx.restore();
+        }
+      }
+
+      function render() {
+        const layout = getGlassLayout();
+        const { cx, counterY, rimY, scale } = layout;
+
+        let sx = 0;
+        let sy = 0;
+        if (state.shakeTime > 0) {
+          sx = (Math.random() - 0.5) * state.shakeMag * 2;
+          sy = (Math.random() - 0.5) * state.shakeMag * 2;
+        }
+
+        ctx.save();
+        ctx.translate(sx, sy);
+
+        drawBackground(counterY);
+
+        // Coaster shadow on counter
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(cx, counterY + 2, (state.glass.baseW + 18) * scale, 10 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Cork coaster
+        ctx.fillStyle = '#92400e';
+        ctx.strokeStyle = '#fde68a';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(cx, counterY, (state.glass.baseW + 14) * scale, 8 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Spilled puddle on counter
+        if (state.puddleW > 1) {
+          ctx.fillStyle = state.drink.color1;
+          ctx.globalAlpha = 0.88;
+          ctx.beginPath();
+          ctx.ellipse(cx, counterY + 4, state.puddleW * scale, 12 * scale, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
+        // Draw Bottle & Stream behind front glass rim
+        drawBottleAndStream();
+
+        // Draw Glass & Contents in unscaled glass space (origin = center of rim)
+        ctx.save();
+        ctx.translate(cx, rimY);
+        ctx.scale(scale, scale);
+
+        const g = state.glass;
+        const d = state.drink;
+        const rimHW = g.halfW(1);
+
+        // Stem & Foot
+        if (g.stemH > 16) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+          ctx.lineWidth = 8;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(0, g.height - 2);
+          ctx.lineTo(0, g.height + g.stemH - 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(0, g.height + g.stemH, g.baseW, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Optional Beer Mug Handle
+        if (g.hasHandle) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.62)';
+          ctx.lineWidth = 12;
+          ctx.beginPath();
+          ctx.arc(g.halfW(0.5), g.height * 0.5, 32, -Math.PI * 0.46, Math.PI * 0.46);
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+          ctx.lineWidth = 5;
+          ctx.stroke();
+        }
+
+        // Subtle glass interior tint
+        traceGlassBowl(g, 0);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.fill();
+
+        // Clipped interior liquid, foam, ice & bubbles
+        ctx.save();
+        traceGlassBowl(g, 3);
+        ctx.clip();
+
+        const liqU = volToHeight(g, state.liquidVol);
+        const totU = volToHeight(g, state.liquidVol + state.foamVol);
+        const liqY = (1 - liqU) * g.height;
+        const totY = (1 - totU) * g.height;
+        const sloshPx = state.wave * g.height;
+
+        // 1. Main Liquid
+        if (state.liquidVol > 0.001) {
+          const lGrad = ctx.createLinearGradient(0, liqY, 0, g.height);
+          lGrad.addColorStop(0, d.color1);
+          lGrad.addColorStop(1, d.color2);
+          ctx.fillStyle = lGrad;
+          ctx.beginPath();
+          ctx.moveTo(-120, liqY - sloshPx);
+          ctx.quadraticCurveTo(0, liqY + Math.sin(state.time * 10) * 1.5, 120, liqY + sloshPx);
+          ctx.lineTo(120, g.height + 10);
+          ctx.lineTo(-120, g.height + 10);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // 2. Floating Ice Cubes inside liquid
+        for (const cube of state.iceCubes) {
+          if (cube.state !== 'float') continue;
+          ctx.save();
+          ctx.translate(cube.xOff, cube.y);
+          ctx.rotate(cube.rot);
+          roundRect(-cube.size * 0.5, -cube.size * 0.5, cube.size, cube.size, 5);
+          ctx.fillStyle = 'rgba(207, 250, 254, 0.72)';
+          ctx.fill();
+          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 3. Fizzy Bubbles
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
+        for (const b of state.bubbles) {
+          const hw = g.halfW(Math.min(1, b.u)) - 6;
+          ctx.beginPath();
+          ctx.arc(b.xRatio * hw, (1 - b.u) * g.height, b.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 4. Foam Layer
+        if (state.foamVol > 0.002) {
+          ctx.fillStyle = d.foamColor;
+          ctx.beginPath();
+          ctx.moveTo(-120, totY - sloshPx * 0.8);
+          ctx.quadraticCurveTo(0, totY, 120, totY + sloshPx * 0.8);
+          ctx.lineTo(120, liqY + sloshPx + 2);
+          ctx.lineTo(-120, liqY - sloshPx + 2);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        ctx.restore(); // End bowl clip
+
+        // 5. Waiting / Falling Ice Cubes above glass
+        for (const cube of state.iceCubes) {
+          if (cube.state === 'float') continue;
+          const bob = cube.state === 'wait' ? Math.sin(state.time * 4.5 + cube.xOff) * 3 : 0;
+          ctx.save();
+          ctx.translate(cube.xOff, cube.y + bob);
+          ctx.rotate(cube.rot);
+          roundRect(-cube.size * 0.5, -cube.size * 0.5, cube.size, cube.size, 5);
+          ctx.fillStyle = 'rgba(165, 243, 252, 0.85)';
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 6. Bulging Surface-Tension Dome above rim (when totalVol > RIM_VOL)!
+        if (state.totalVol > RIM_VOL) {
+          const excess = Math.min(1.2, (state.totalVol - RIM_VOL) / (1.0 - RIM_VOL));
+          const domeH = excess * 18;
+          const isFoamTop = state.foamVol > 0.015;
+          ctx.fillStyle = isFoamTop ? d.foamColor : d.color1;
+          ctx.beginPath();
+          ctx.moveTo(-(rimHW - 2), 1);
+          ctx.quadraticCurveTo(0, -domeH * 1.9, rimHW - 2, 1);
+          ctx.closePath();
+          ctx.fill();
+
+          // Glossy meniscus highlight
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-rimHW * 0.55, -domeH * 0.45);
+          ctx.quadraticCurveTo(-rimHW * 0.12, -domeH * 0.92, rimHW * 0.18, -domeH * 0.72);
+          ctx.stroke();
+
+          if (state.phase === 'playing' && excess >= 0.45 && state.roundPhase !== 'fail') {
+            ctx.font = '900 12px "M PLUS Rounded 1c", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#fde047';
+            ctx.fillText('⚡ 表面張力!!', 0, -domeH - 12);
+          }
+        }
+
+        // 7. Minimum OK Target Line
+        if (state.phase === 'playing' && state.targetAlpha > 0.02) {
+          const tU = volToHeight(g, state.targetVol);
+          const tY = (1 - tU) * g.height;
+          const tHW = g.halfW(tU);
+          ctx.save();
+          ctx.globalAlpha = state.targetAlpha;
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = '#6ee7b7';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(-tHW - 6, tY);
+          ctx.lineTo(tHW + 6, tY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.font = '900 11px "M PLUS Rounded 1c", sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#6ee7b7';
+          ctx.fillText('OK ▶', -tHW - 10, tY + 4);
+          ctx.restore();
+        }
+
+        // 8. Glass Rim Outline & Specular Reflection
+        traceGlassBowl(g, 0);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.lineWidth = 3.2;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        // Left vertical highlight reflection
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let i = 0; i <= 16; i++) {
+          const u = 0.88 - (i / 16) * 0.68;
+          const rx = -(g.halfW(u) - 10);
+          const ry = (1 - u) * g.height;
+          if (i === 0) ctx.moveTo(rx, ry);
+          else ctx.lineTo(rx, ry);
+        }
+        ctx.stroke();
+
+        // 9. Clear / Fail Big Result Stamp right over the glass
+        if (state.phase === 'playing' && (state.roundPhase === 'clear' || state.roundPhase === 'fail')) {
+          ctx.save();
+          ctx.translate(0, g.height * 0.42);
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 7;
+          ctx.strokeStyle = '#14061d';
+          ctx.font = '900 44px "M PLUS Rounded 1c", sans-serif';
+          const pctStr = state.roundPhase === 'fail' && state.failReason === 'spill'
+            ? 'OVER!'
+            : `${state.finalPct.toFixed(1)}%`;
+          ctx.strokeText(pctStr, 0, 0);
+          ctx.fillStyle = state.roundPhase === 'clear' ? state.gradeColor : '#ff4d6d';
+          ctx.fillText(pctStr, 0, 0);
+
+          ctx.font = '900 18px "M PLUS Rounded 1c", sans-serif';
+          ctx.lineWidth = 5;
+          const sub = state.roundPhase === 'clear'
+            ? state.gradeText
+            : (state.failReason === 'spill' ? '💥 あふれたァァ！！' : '😒 少なっ！！');
+          ctx.strokeText(sub, 0, 30);
+          ctx.fillStyle = '#fffbeb';
+          ctx.fillText(sub, 0, 30);
+          ctx.restore();
+        }
+
+        ctx.restore(); // End glass transform
+
+        // Overflow drops
+        for (const dDrop of state.overflowDrops) {
+          ctx.fillStyle = dDrop.color;
+          ctx.beginPath();
+          ctx.arc(dDrop.x, dDrop.y, dDrop.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Particles
+        for (const p of state.particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.restore(); // End screen shake
+      }
+
+      /* =====================================================================
+         9. INPUT, RESIZE & SHARE
+      ===================================================================== */
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        canvas.width = Math.round(viewW * dpr);
+        canvas.height = Math.round(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function bindPourTarget(el) {
+        el.addEventListener('pointerdown', (e) => {
+          if (state.phase !== 'playing') return;
+          e.preventDefault();
+          sfx.init();
+          beginPour();
+          try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+        const end = () => stopPour();
+        el.addEventListener('pointerup', end);
+        el.addEventListener('pointercancel', end);
+      }
+
+      bindPourTarget(btnPour);
+      bindPourTarget(canvas);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.code === 'Enter') {
+          if (e.repeat) return;
+          e.preventDefault();
+          sfx.init();
+          if (state.phase === 'start' || state.phase === 'gameover') startGame();
+          else if (state.phase === 'playing') beginPour();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' || e.code === 'Enter') stopPour();
+      });
+
+      btnStart.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sfx.init();
+        startGame();
+      });
+
+      btnRetry.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sfx.init();
+        startGame();
+      });
+
+      btnSound.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const on = sfx.toggle();
+        soundIconEl.textContent = on ? '🔊' : '🔇';
+      });
+
+      diffButtons.forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          sfx.init();
+          setDifficulty(btn.dataset.diff);
+        });
+      });
+
+      btnShare.addEventListener('click', () => {
+        const diff = getDiff();
+        const rank = getRank(state.streak);
+        const isPublic = /^https?:\/\//i.test(location.href) && !/usercontent\.goog|googleusercontent/i.test(location.hostname);
+        const urlLine = isPublic ? `\n${location.href}` : '';
+        const text = `🍷 ギリギリ！表面張力バーテンダー（${diff.label}${diff.emoji}）\n記録：${state.streak}杯連続クリア！\n最高精度：${state.runBestPct.toFixed(1)}% / スコア：${state.score.toLocaleString()}\n称号「${rank}」\n${state.failReason === 'spill' ? '💥 ' : '😒 '}${state.failNote}${urlLine}`;
+
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('📋 コピーしたよ！LINEに貼ってね');
+        } catch (_) {
+          showToast('コピーできませんでした');
+        }
+      });
+
+      window.addEventListener('resize', resize);
+
+      /* =====================================================================
+         10. BOOTSTRAP
+      ===================================================================== */
+      let lastTs = 0;
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.033, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      window.onload = () => {
+        resize();
+        initShelfBottles();
+        setDifficulty('hard');
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
