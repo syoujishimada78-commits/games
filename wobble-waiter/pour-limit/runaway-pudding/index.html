@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ぷるぷる！プリン大脱走</title>
+  <meta name="description" content="巨大プリンになって迫る銀のスプーンから逃げ切れ！ビヨンビヨン軟体アクション🍮🥄" />
+  <meta property="og:title" content="ぷるぷる！プリン大脱走" />
+  <meta property="og:description" content="巨大プリンになって迫る銀のスプーンから逃げ切れ！ビヨンビヨン軟体アクション🍮🥄" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ja_JP" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="theme-color" content="#fff3d6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&display=swap" rel="stylesheet" />
+  <!-- Tone.js for procedural squishy & comedy SFX -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #4a2511;
+      font-family: "M PLUS Rounded 1c", system-ui, -apple-system, sans-serif;
+      color: #421f0d;
+      touch-action: none;
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #fff3d6;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Warm patisserie-style UI pills */
+    .cafe-pill {
+      background: rgba(255, 250, 238, 0.92);
+      border: 2.5px solid #6b2f13;
+      box-shadow: 0 4px 0 #4a1e0a, 0 8px 18px rgba(74, 30, 10, 0.24);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .cafe-card {
+      background: linear-gradient(180deg, #fffdf7 0%, #fff1cc 100%);
+      border: 3.5px solid #6b2f13;
+      box-shadow: 0 9px 0 #4a1e0a, 0 22px 48px rgba(45, 16, 4, 0.45);
+    }
+
+    /* Caramel-glazed buttons */
+    .btn-caramel {
+      background: linear-gradient(180deg, #ffb703 0%, #f59e0b 55%, #d97706 100%);
+      color: #3d1806;
+      border: 3px solid #6b2f13;
+      box-shadow: 0 6px 0 #4a1e0a, inset 0 2px 0 rgba(255, 255, 255, 0.65);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.1s ease;
+      cursor: pointer;
+    }
+    .btn-caramel:hover { filter: brightness(1.04); }
+    .btn-caramel:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #4a1e0a;
+    }
+
+    .btn-berry {
+      background: linear-gradient(180deg, #ff758f 0%, #e11d48 100%);
+      color: #fff;
+      border: 2.5px solid #6b2f13;
+      box-shadow: 0 5px 0 #4a1e0a, inset 0 2px 0 rgba(255, 255, 255, 0.4);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      cursor: pointer;
+    }
+    .btn-berry:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #4a1e0a;
+    }
+
+    .btn-cream {
+      background: #fff9eb;
+      color: #4a1e0a;
+      border: 2.5px solid #6b2f13;
+      box-shadow: 0 4px 0 #4a1e0a;
+      cursor: pointer;
+    }
+    .btn-cream:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #4a1e0a;
+    }
+
+    /* Difficulty selector */
+    .diff-track {
+      background: #f5dfb0;
+      border: 2.5px solid #6b2f13;
+    }
+    .diff-btn {
+      color: #7c4220;
+      transition: all 0.14s ease;
+      cursor: pointer;
+    }
+    .diff-btn.active[data-diff="normal"] {
+      background: linear-gradient(180deg, #86efac, #22c55e);
+      color: #052e16;
+      box-shadow: 0 3px 0 #14532d;
+    }
+    .diff-btn.active[data-diff="hard"] {
+      background: linear-gradient(180deg, #fde047, #f59e0b);
+      color: #421f0d;
+      box-shadow: 0 3px 0 #78350f;
+    }
+    .diff-btn.active[data-diff="extreme"] {
+      background: linear-gradient(180deg, #b45309, #78350f);
+      color: #fef3c7;
+      box-shadow: 0 3px 0 #451a03;
+    }
+
+    /* Ergonomic Left / Right Thumb Pads (Bottom-center kept completely empty for Gemini FAB!) */
+    #touch-controls {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: max(1rem, calc(0.6rem + env(safe-area-inset-bottom)));
+      padding: 0 0.95rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    html.in-embed #touch-controls {
+      bottom: max(5rem, calc(3.8rem + env(safe-area-inset-bottom)));
+    }
+
+    .thumb-pad {
+      pointer-events: auto;
+      width: 34%;
+      max-width: 148px;
+      min-width: 102px;
+      height: 72px;
+      border-radius: 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 250, 235, 0.84);
+      border: 3px solid #6b2f13;
+      box-shadow: 0 6px 0 #4a1e0a, inset 0 2px 0 rgba(255, 255, 255, 0.75);
+      color: #4a1e0a;
+      transition: transform 0.06s ease, background 0.06s ease, box-shadow 0.06s ease;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .thumb-pad.pressed-squish {
+      transform: translateY(4px) scale(0.97, 0.92);
+      background: #fed7aa;
+      box-shadow: 0 2px 0 #4a1e0a, 0 0 20px rgba(217, 119, 6, 0.45);
+    }
+
+    .thumb-pad.pressed-jump {
+      transform: translateY(4px) scale(0.97);
+      background: #fde047;
+      box-shadow: 0 2px 0 #4a1e0a, 0 0 22px rgba(250, 204, 21, 0.55);
+    }
+
+    /* Overlay wrapper */
+    .overlay-wrap {
+      padding: max(1rem, env(safe-area-inset-top)) 0.9rem max(1.2rem, env(safe-area-inset-bottom));
+      overflow-y: auto;
+    }
+    html.in-embed .overlay-wrap {
+      padding-bottom: max(5.2rem, calc(4rem + env(safe-area-inset-bottom)));
+    }
+
+    .title-stroke {
+      color: #f59e0b;
+      text-shadow:
+        0 4px 0 #5c240c,
+        -2.5px -2.5px 0 #5c240c,
+        2.5px -2.5px 0 #5c240c,
+        -2.5px 2.5px 0 #5c240c,
+        2.5px 2.5px 0 #5c240c;
+    }
+
+    .title-stroke-sub {
+      color: #fffdf7;
+      text-shadow:
+        0 4px 0 #5c240c,
+        -2.5px -2.5px 0 #5c240c,
+        2.5px -2.5px 0 #5c240c,
+        -2.5px 2.5px 0 #5c240c,
+        2.5px 2.5px 0 #5c240c;
+    }
+
+    #toast {
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #toast.hide {
+      opacity: 0;
+      transform: translate(-50%, -10px) scale(0.95);
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    @keyframes spoonDanger {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+    .spoon-urgent {
+      background: #ffe4e6 !important;
+      border-color: #be123c !important;
+      color: #9f1239 !important;
+      animation: spoonDanger 0.35s ease-in-out infinite;
+    }
+  </style>
+
+  <script>
+    // Detect Gemini preview / iframe embed to lift bottom controls safely above the floating Gemini button
+    try {
+      const h = location.hostname || '';
+      const isEmbed = window.self !== window.top || location.protocol !== 'https:' || /usercontent\.goog|googleusercontent|gemini\.google\.com/i.test(h);
+      if (isEmbed) document.documentElement.classList.add('in-embed');
+    } catch (_) {
+      document.documentElement.classList.add('in-embed');
+    }
+  </script>
+</head>
+<body>
+  <div id="game-wrap">
+    <!-- Fullscreen Game Canvas -->
+    <canvas id="game-canvas" aria-label="ぷるぷる！プリン大脱走 ゲーム画面"></canvas>
+
+    <!-- Top HUD -->
+    <header id="hud" class="hidden absolute top-0 left-0 right-0 z-10 pointer-events-none px-2.5 sm:px-4" style="padding-top: max(0.55rem, env(safe-area-inset-top));">
+      <div class="max-w-[560px] mx-auto flex flex-col gap-1.5">
+        <div class="flex items-center justify-between gap-1.5">
+          <!-- Distance & Berries -->
+          <div class="cafe-pill rounded-2xl px-3 py-1 flex items-center gap-2">
+            <div class="flex items-baseline gap-0.5">
+              <span id="hud-dist" class="text-lg sm:text-xl font-black text-amber-700 tabular-nums leading-none">0</span>
+              <span class="text-[11px] font-black text-amber-900/75">m</span>
+            </div>
+            <div class="flex items-center gap-0.5 border-l-2 border-amber-900/20 pl-2 text-xs sm:text-sm font-black text-rose-600 tabular-nums">
+              <span>🍓</span>
+              <span id="hud-berries">0</span>
+            </div>
+          </div>
+
+          <!-- Spoon Proximity Gauge -->
+          <div id="hud-spoon-pill" class="cafe-pill rounded-2xl px-2.5 sm:px-3 py-1 flex items-center gap-1.5 min-w-[116px] sm:min-w-[140px]">
+            <span class="text-base leading-none">🥄</span>
+            <div class="flex-1 h-2.5 rounded-full bg-amber-950/15 border border-amber-950/35 overflow-hidden">
+              <div id="hud-spoon-bar" class="h-full w-1/3 rounded-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-[width] duration-100"></div>
+            </div>
+            <span class="text-base leading-none">🍮</span>
+          </div>
+
+          <!-- HP & Sound -->
+          <div class="flex items-center gap-1.5">
+            <div id="hud-hp" class="hidden cafe-pill rounded-2xl px-2 py-1 text-sm leading-none tracking-tight">❤️❤️</div>
+            <button id="btn-sound" type="button" aria-label="サウンド切替" class="pointer-events-auto btn-cream rounded-2xl w-10 h-10 flex items-center justify-center text-base">
+              <span id="sound-icon">🔊</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Toast -->
+    <div id="toast" class="hide absolute left-1/2 z-40 cafe-pill rounded-full px-4 py-1.5 text-xs sm:text-sm font-black text-amber-950 whitespace-nowrap" style="top: max(1rem, env(safe-area-inset-top));">
+      コピーしました！
+    </div>
+
+    <!-- Left / Right Thumb Controls (Bottom-center completely empty!) -->
+    <div id="touch-controls" class="hidden" aria-label="操作ボタン">
+      <div id="pad-squish" class="thumb-pad" role="button" aria-label="ぺたんこ・急降下">
+        <span class="text-2xl font-black leading-none">▼</span>
+        <span class="text-[10px] font-extrabold text-amber-900/85 mt-0.5">ぺたんこ / 急降下</span>
+      </div>
+      <div id="pad-jump" class="thumb-pad" role="button" aria-label="ジャンプ・2段ジャンプ">
+        <span class="text-2xl font-black leading-none">▲</span>
+        <span class="text-[10px] font-extrabold text-amber-900/85 mt-0.5">ジャンプ（2段）</span>
+      </div>
+    </div>
+
+    <!-- Start Overlay -->
+    <div id="start-overlay" class="overlay-wrap absolute inset-0 z-20 flex flex-col items-center justify-center bg-amber-950/35">
+      <div class="w-full max-w-[356px] cafe-card rounded-[32px] p-5 sm:p-6 text-center">
+        <div class="inline-block px-3 py-0.5 rounded-full bg-rose-100 border-2 border-rose-500 text-[10px] sm:text-xs font-black tracking-[0.2em] text-rose-600 mb-1">
+          RUNAWAY PUDDING
+        </div>
+        <h1 class="text-3xl sm:text-[34px] font-black leading-tight mb-1">
+          <span class="title-stroke">ぷるぷる！</span><br />
+          <span class="title-stroke-sub">プリン大脱走</span>
+        </h1>
+        <p class="text-xs sm:text-sm font-extrabold text-amber-950/85 mt-2 mb-3.5 leading-relaxed">
+          後ろから迫る<b class="text-rose-600">巨大な銀のスプーン</b>から逃げ切れ！<br />
+          ぶつかったら一発で<b class="text-amber-700">グチャッ</b>と完食…🍮🥄
+        </p>
+
+        <!-- Difficulty Selector -->
+        <div class="diff-track grid grid-cols-3 gap-1 p-1 rounded-2xl mb-1.5">
+          <button type="button" class="diff-btn rounded-xl py-1.5 text-xs font-black" data-diff="normal">なめらか</button>
+          <button type="button" class="diff-btn active rounded-xl py-1.5 text-xs font-black" data-diff="hard">かため 🔥</button>
+          <button type="button" class="diff-btn rounded-xl py-1.5 text-xs font-black" data-diff="extreme">焼き 💀</button>
+        </div>
+        <div id="diff-desc" class="text-[11px] font-black text-amber-800 mb-3 min-h-[16px]">
+          1撃グチャッ・王道の激ムズ脱走劇！
+        </div>
+
+        <!-- Quick Rules -->
+        <div class="bg-white/75 border-2 border-amber-900/25 rounded-2xl px-3.5 py-2.5 text-left text-[11px] sm:text-xs font-extrabold text-amber-950/90 space-y-1.5 mb-3.5">
+          <div class="flex items-center gap-2"><span class="text-base">▲</span><span><b class="text-amber-700">ジャンプ（2段OK）</b>でフォークを飛び越えろ</span></div>
+          <div class="flex items-center gap-2"><span class="text-base">▼</span><span><b class="text-orange-700">ぺたんこ</b>で空中ナイフを回避！空中で急降下</span></div>
+          <div class="flex items-center gap-2"><span class="text-base">💥</span><span>硬い床への<b class="text-rose-600">急降下</b>はグチャッ！（クリームなら大跳躍！）</span></div>
+          <div class="flex items-center gap-2"><span class="text-base">🍓</span><span><b class="text-rose-500">イチゴ＆カラメル</b>で加速してスプーンを引き離せ！</span></div>
+        </div>
+
+        <div class="text-xs font-extrabold text-amber-900 mb-3">
+          🏆 ベスト記録：<span id="start-best" class="text-base font-black text-rose-600 tabular-nums">0</span>m
+        </div>
+
+        <button id="btn-start" type="button" class="btn-caramel w-full rounded-full py-3.5 text-lg font-black tracking-wider">
+          脱走スタート！ 🍮💨
+        </button>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-overlay" class="hidden overlay-wrap absolute inset-0 z-30 flex flex-col items-center justify-center bg-amber-950/50 backdrop-blur-[3px]">
+      <div class="w-full max-w-[348px] cafe-card rounded-[32px] p-5 text-center">
+        <div id="go-tag" class="inline-block px-3 py-0.5 rounded-full bg-rose-100 border-2 border-rose-500 text-[11px] font-black text-rose-600 mb-1">
+          💥 グチャッ！！
+        </div>
+        <h2 id="go-rank" class="title-stroke text-2xl sm:text-[26px] font-black mb-1">
+          冷蔵庫の前で完食
+        </h2>
+        <p id="go-reason" class="text-[11px] sm:text-xs font-extrabold text-amber-900/80 mb-3">
+          フォークの柵に突き刺さった…
+        </p>
+
+        <!-- Stats -->
+        <div class="bg-white/80 border-2 border-amber-900/25 rounded-2xl p-3.5 mb-3 space-y-2">
+          <div class="flex items-end justify-between border-b-2 border-amber-900/15 pb-2">
+            <span class="text-xs font-extrabold text-amber-900/75">逃げ切った距離</span>
+            <div class="flex items-baseline gap-1">
+              <span id="go-dist" class="text-3xl font-black text-amber-700 tabular-nums leading-none">0</span>
+              <span class="text-sm font-black text-amber-800">m</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-0.5 text-center">
+            <div class="bg-amber-100/70 rounded-xl py-1.5">
+              <div class="text-[10px] font-extrabold text-amber-900/70">ベスト</div>
+              <div class="text-sm font-black text-amber-950 tabular-nums"><span id="go-best">0</span>m</div>
+            </div>
+            <div class="bg-rose-100/70 rounded-xl py-1.5">
+              <div class="text-[10px] font-extrabold text-rose-900/70">イチゴ</div>
+              <div class="text-sm font-black text-rose-600 tabular-nums"><span id="go-berries">0</span>個</div>
+            </div>
+            <div class="bg-orange-100/70 rounded-xl py-1.5">
+              <div class="text-[10px] font-extrabold text-orange-900/70">最高速</div>
+              <div class="text-sm font-black text-orange-700 tabular-nums"><span id="go-maxspd">0</span></div>
+            </div>
+          </div>
+
+          <div id="go-new-record" class="hidden py-1 rounded-full bg-amber-300 border-2 border-amber-900 text-xs font-black text-amber-950">
+            🎉 NEW RECORD!!
+          </div>
+        </div>
+
+        <!-- Difficulty Switcher -->
+        <div class="diff-track grid grid-cols-3 gap-1 p-1 rounded-2xl mb-3">
+          <button type="button" class="diff-btn rounded-xl py-1 text-[11px] font-black" data-diff="normal">なめらか</button>
+          <button type="button" class="diff-btn active rounded-xl py-1 text-[11px] font-black" data-diff="hard">かため 🔥</button>
+          <button type="button" class="diff-btn rounded-xl py-1 text-[11px] font-black" data-diff="extreme">焼き 💀</button>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <button id="btn-retry" type="button" class="btn-caramel w-full rounded-full py-3 text-base sm:text-lg font-black">
+            もう1回逃げる！ 🍮💨
+          </button>
+          <button id="btn-share" type="button" class="btn-berry w-full rounded-full py-2.5 text-xs sm:text-sm font-black">
+            結果をコピーして自慢する 📤
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+         1. CONSTANTS & DIFFICULTY PRESETS
+      ===================================================================== */
+      const OUTLINE = '#4a1e0a';
+      const STORAGE_PREFIX = 'runaway_pudding_v1_';
+      const PX_PER_METER = 26;
+      const GRAVITY = 2150;
+      const SLAM_GRAVITY = 4200;
+      const JUMP_VEL = -710;
+      const DOUBLE_JUMP_VEL = -635;
+      const CREAM_BOUNCE_VEL = -940;
+      const SLAM_CREAM_VEL = -1120;
+      const SPLAT_VY_THRESHOLD = 920; // Slams onto hard floor splat the pudding!
+
+      const DIFFICULTIES = {
+        normal: {
+          id: 'normal',
+          label: 'なめらか',
+          emoji: '🍮',
+          maxHp: 2,
+          baseSpeed: 295,
+          maxSpeed: 500,
+          accelPerSec: 4.5,
+          spoonCreep: 7.2,
+          spoonSquishPenalty: 26,
+          spoonStartGap: 175,
+          spawnMinGap: 255,
+          spawnMaxGap: 410,
+          desc: 'ハート2個＆ゆっくり・まずはぷるぷる体験！'
+        },
+        hard: {
+          id: 'hard',
+          label: 'かため',
+          emoji: '🔥',
+          maxHp: 1,
+          baseSpeed: 345,
+          maxSpeed: 600,
+          accelPerSec: 6.2,
+          spoonCreep: 11.5,
+          spoonSquishPenalty: 38,
+          spoonStartGap: 155,
+          spawnMinGap: 220,
+          spawnMaxGap: 365,
+          desc: '1撃グチャッ・王道の激ムズ脱走劇！'
+        },
+        extreme: {
+          id: 'extreme',
+          label: '焼き',
+          emoji: '💀',
+          maxHp: 1,
+          baseSpeed: 405,
+          maxSpeed: 700,
+          accelPerSec: 8.4,
+          spoonCreep: 16.5,
+          spoonSquishPenalty: 48,
+          spoonStartGap: 138,
+          spawnMinGap: 195,
+          spawnMaxGap: 325,
+          desc: '超高速・スプーン鬼追尾・プロの逃亡者向け！'
+        }
+      };
+
+      const RANKS = [
+        { min: 0,    title: '冷蔵庫の前で完食' },
+        { min: 40,   title: '3時のおやつの定番' },
+        { min: 100,  title: 'ちょこまか逃げるプリン' },
+        { min: 180,  title: '喫茶店の指名手配犯' },
+        { min: 280,  title: '逃げ足の速いデザート' },
+        { min: 420,  title: 'スプーン泣かせの怪盗' },
+        { min: 600,  title: '不滅の黄金カスタード' },
+        { min: 850,  title: '伝説のゴッドプリン' }
+      ];
+
+      function getRank(m) {
+        let t = RANKS[0].title;
+        for (const r of RANKS) if (m >= r.min) t = r.title;
+        return t;
+      }
+
+      /* =====================================================================
+         2. SOUND ENGINE (Tone.js procedural squishy SFX)
+      ===================================================================== */
+      class PuddingSound {
+        constructor() {
+          this.enabled = true;
+          this.ready = false;
+          this.inited = false;
+        }
+
+        init() {
+          if (this.inited) {
+            try {
+              if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+                Tone.context.resume();
+              }
+            } catch (_) {}
+            return;
+          }
+          this.inited = true;
+          if (typeof Tone === 'undefined') return;
+          try {
+            Tone.start();
+            this.boing = new Tone.MembraneSynth({
+              pitchDecay: 0.055,
+              octaves: 3.4,
+              envelope: { attack: 0.004, decay: 0.19, sustain: 0, release: 0.1 }
+            }).toDestination();
+            this.boing.volume.value = -9;
+
+            this.synth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'triangle' },
+              envelope: { attack: 0.006, decay: 0.16, sustain: 0.04, release: 0.25 }
+            }).toDestination();
+            this.synth.volume.value = -10;
+
+            this.filter = new Tone.Filter(950, 'bandpass').toDestination();
+            this.noise = new Tone.NoiseSynth({
+              noise: { type: 'pink' },
+              envelope: { attack: 0.005, decay: 0.22, sustain: 0, release: 0.12 }
+            }).connect(this.filter);
+            this.noise.volume.value = -10;
+
+            this.ready = true;
+          } catch (_) {
+            this.ready = false;
+          }
+        }
+
+        toggle() {
+          this.enabled = !this.enabled;
+          if (this.enabled) this.init();
+          return this.enabled;
+        }
+
+        playJump(isDouble) {
+          if (!this.enabled || !this.ready) return;
+          try {
+            this.boing.triggerAttackRelease(isDouble ? 'E4' : 'B3', '32n');
+          } catch (_) {}
+        }
+
+        playCream() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.boing.triggerAttackRelease('G4', '16n', t);
+            this.synth.triggerAttackRelease(['C5', 'G5'], '16n', t + 0.02);
+          } catch (_) {}
+        }
+
+        playSlide() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            this.synth.triggerAttackRelease(['D5', 'F#5', 'A5'], '32n');
+          } catch (_) {}
+        }
+
+        playBerry() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.synth.triggerAttackRelease('G5', '32n', t);
+            this.synth.triggerAttackRelease('C6', '16n', t + 0.04);
+          } catch (_) {}
+        }
+
+        playHurt() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            this.boing.triggerAttackRelease('G2', '8n');
+            this.noise.triggerAttackRelease('16n');
+          } catch (_) {}
+        }
+
+        playSplat() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.filter.frequency.setValueAtTime(1200, t);
+            this.filter.frequency.exponentialRampToValueAtTime(220, t + 0.28);
+            this.noise.triggerAttackRelease('4n', t);
+            this.boing.triggerAttackRelease('D2', '8n', t);
+            ['C4', 'B3', 'Bb3', 'A3'].forEach((n, i) => {
+              this.synth.triggerAttackRelease(n, i === 3 ? '4n' : '8n', t + 0.22 + i * 0.14);
+            });
+          } catch (_) {}
+        }
+
+        playScoop() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.synth.triggerAttackRelease('E6', '32n', t);
+            this.boing.triggerAttackRelease('F3', '16n', t + 0.08);
+            ['G3', 'F3', 'E3', 'D3'].forEach((n, i) => {
+              this.synth.triggerAttackRelease(n, '8n', t + 0.22 + i * 0.13);
+            });
+          } catch (_) {}
+        }
+      }
+
+      const sfx = new PuddingSound();
+
+      /* =====================================================================
+         3. DOM & CANVAS REFERENCES
+      ===================================================================== */
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const hudEl = document.getElementById('hud');
+      const hudDistEl = document.getElementById('hud-dist');
+      const hudBerriesEl = document.getElementById('hud-berries');
+      const hudSpoonPillEl = document.getElementById('hud-spoon-pill');
+      const hudSpoonBarEl = document.getElementById('hud-spoon-bar');
+      const hudHpEl = document.getElementById('hud-hp');
+      const btnSound = document.getElementById('btn-sound');
+      const soundIconEl = document.getElementById('sound-icon');
+      const toastEl = document.getElementById('toast');
+
+      const touchControlsEl = document.getElementById('touch-controls');
+      const padSquishEl = document.getElementById('pad-squish');
+      const padJumpEl = document.getElementById('pad-jump');
+
+      const startOverlay = document.getElementById('start-overlay');
+      const gameoverOverlay = document.getElementById('gameover-overlay');
+      const diffDescEl = document.getElementById('diff-desc');
+      const startBestEl = document.getElementById('start-best');
+      const btnStart = document.getElementById('btn-start');
+      const btnRetry = document.getElementById('btn-retry');
+      const btnShare = document.getElementById('btn-share');
+      const diffButtons = document.querySelectorAll('.diff-btn[data-diff]');
+
+      const goTagEl = document.getElementById('go-tag');
+      const goRankEl = document.getElementById('go-rank');
+      const goReasonEl = document.getElementById('go-reason');
+      const goDistEl = document.getElementById('go-dist');
+      const goBestEl = document.getElementById('go-best');
+      const goBerriesEl = document.getElementById('go-berries');
+      const goMaxSpdEl = document.getElementById('go-maxspd');
+      const goNewRecordEl = document.getElementById('go-new-record');
+
+      let viewW = window.innerWidth;
+      let viewH = window.innerHeight;
+      let toastTimer = null;
+
+      // Logical camera height stays constant for fair physics across all phone/desktop sizes
+      const LOGICAL_H = 560;
+
+      /* =====================================================================
+         4. GAME STATE
+      ===================================================================== */
+      const state = {
+        phase: 'start', // 'start' | 'playing' | 'dying' | 'gameover'
+        diffId: 'hard',
+        time: 0,
+        runTime: 0,
+        timeScale: 1,
+        dieTimer: 0,
+        dieType: 'fork', // 'fork' | 'knife' | 'splat' | 'spoon'
+        dieText: '',
+
+        // Distance & stats
+        worldX: 0,
+        distMeters: 0,
+        bestDist: 0,
+        newRecord: false,
+        berries: 0,
+        speed: 345,
+        boostTimer: 0,
+        boostAmount: 0,
+        maxSpeedSeen: 0,
+        hp: 1,
+        invulnTimer: 0,
+
+        // Camera shake
+        shakeTime: 0,
+        shakeMag: 0,
+
+        // Pudding player (in world coordinates: y = 0 is the table surface, negative is UP)
+        p: {
+          x: 0,
+          y: 0,
+          vy: 0,
+          w: 58,
+          h: 48,
+          onGround: true,
+          jumpsLeft: 2,
+          coyoteTimer: 0,
+          jumpBuffer: 0,
+          squishing: false,
+          slamming: false,
+          // Soft-body spring deformation
+          scaleX: 1,
+          scaleY: 1,
+          scaleVelX: 0,
+          scaleVelY: 0,
+          shear: 0,
+          shearVel: 0,
+          splatted: false,
+          scooped: false,
+          stride: 0
+        },
+
+        // Pursuing giant silver spoon (gap in logical px behind pudding)
+        spoonGap: 155,
+        spoonMaxGap: 250,
+        spoonLunge: 0,
+
+        // Spawned world entities
+        obstacles: [], // { type: 'fork'|'knife'|'platform', x, y, w, h, passed }
+        props: [],     // { type: 'caramel'|'cream', x, w, usedCooldown }
+        collectibles: [], // { x, y, collected, phase }
+        nextSpawnX: 520,
+
+        // FX
+        particles: [],
+        popups: [],
+        splatPuddles: [],
+
+        // Inputs
+        keys: { jump: false, squish: false },
+        jumpHeld: false,
+        squishPointers: new Set(),
+        jumpPointers: new Set()
+      };
+
+      function getDiff() {
+        return DIFFICULTIES[state.diffId] || DIFFICULTIES.hard;
+      }
+
+      /* =====================================================================
+         5. STORAGE & UI HELPERS
+      ===================================================================== */
+      function loadBest(diffId = state.diffId) {
+        let v = 0;
+        try {
+          v = parseInt(localStorage.getItem(STORAGE_PREFIX + diffId) || '0', 10) || 0;
+        } catch (_) {}
+        state.bestDist = v;
+        startBestEl.textContent = String(v);
+        goBestEl.textContent = String(v);
+      }
+
+      function saveBest() {
+        try {
+          localStorage.setItem(STORAGE_PREFIX + state.diffId, String(state.bestDist));
+        } catch (_) {}
+      }
+
+      function setDifficulty(id) {
+        const diff = DIFFICULTIES[id] || DIFFICULTIES.hard;
+        state.diffId = diff.id;
+        diffButtons.forEach((b) => b.classList.toggle('active', b.dataset.diff === diff.id));
+        diffDescEl.textContent = diff.desc;
+        loadBest(diff.id);
+      }
+
+      function showToast(msg, dur = 2000) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hide');
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+          toastEl.classList.add('hide');
+        }, dur);
+      }
+
+      function updateHpUI() {
+        const diff = getDiff();
+        if (diff.maxHp <= 1) {
+          hudHpEl.classList.add('hidden');
+          return;
+        }
+        hudHpEl.classList.remove('hidden');
+        hudHpEl.textContent = '❤️'.repeat(Math.max(0, state.hp)) + '🤍'.repeat(Math.max(0, diff.maxHp - state.hp));
+      }
+
+      function triggerShake(mag, dur) {
+        state.shakeMag = Math.max(state.shakeMag, mag);
+        state.shakeTime = Math.max(state.shakeTime, dur);
+      }
+
+      function spawnParticles(x, y, color, count = 12, speed = 260, grav = 900) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const s = speed * (0.3 + Math.random() * 0.85);
+          state.particles.push({
+            x, y,
+            vx: Math.cos(a) * s,
+            vy: Math.sin(a) * s - 120,
+            r: 3 + Math.random() * 4.5,
+            color,
+            grav,
+            life: 0.42 + Math.random() * 0.45,
+            maxLife: 0.87
+          });
+        }
+      }
+
+      function spawnPopup(x, y, text, color = '#fde047', life = 0.9) {
+        state.popups.push({ x, y, text, color, life, maxLife: life });
+      }
+
+      /* =====================================================================
+         6. LEVEL / PATTERN GENERATOR
+      ===================================================================== */
+      function addBerryArc(startX, count, spacing, baseY, arcH) {
+        for (let i = 0; i < count; i++) {
+          const t = count === 1 ? 0.5 : i / (count - 1);
+          const y = baseY - Math.sin(t * Math.PI) * arcH;
+          state.collectibles.push({
+            x: startX + i * spacing,
+            y,
+            collected: false,
+            phase: i * 0.65
+          });
+        }
+      }
+
+      function ensureGenerated() {
+        const diff = getDiff();
+        const horizon = state.p.x + 1500;
+
+        while (state.nextSpawnX < horizon) {
+          const x = state.nextSpawnX;
+          const m = x / PX_PER_METER;
+          const roll = Math.random();
+          let chunkLen = 0;
+
+          if (roll < 0.24) {
+            // 1. Fork fence (single or double later)
+            const tall = m > 55 && Math.random() < 0.42;
+            const h = tall ? 64 : 46;
+            const w = tall ? 26 : 22;
+            state.obstacles.push({ type: 'fork', x, y: 0, w, h, passed: false });
+            addBerryArc(x - 36, 3, 36, -h - 36, 26);
+            chunkLen = 70;
+          } else if (roll < 0.44) {
+            // 2. Floating butter knife (duck underneath or double-jump over!)
+            const low = m > 30 && Math.random() < 0.55;
+            const bottomY = low ? -36 : -44;
+            state.obstacles.push({ type: 'knife', x, y: bottomY, w: 92, h: 20, passed: false });
+            if (Math.random() < 0.7) {
+              addBerryArc(x + 14, 3, 28, -18, 0); // Tempting low berries to guide ducking
+            } else {
+              addBerryArc(x + 10, 3, 32, bottomY - 56, 20);
+            }
+            chunkLen = 120;
+          } else if (roll < 0.62) {
+            // 3. Caramel speed puddle -> optional fork ahead!
+            state.props.push({ type: 'caramel', x, w: 120, usedCooldown: 0 });
+            addBerryArc(x + 20, 3, 34, -24, 0);
+            if (m > 45 && Math.random() < 0.58) {
+              state.obstacles.push({ type: 'fork', x: x + 215, y: 0, w: 24, h: 50, passed: false });
+              chunkLen = 250;
+            } else {
+              chunkLen = 140;
+            }
+          } else if (roll < 0.78) {
+            // 4. Whipped cream bounce pad -> high berry line & optional tall fork guard
+            state.props.push({ type: 'cream', x, w: 66, usedCooldown: 0 });
+            addBerryArc(x + 65, 4, 44, -155, 48);
+            if (Math.random() < 0.7) {
+              state.obstacles.push({ type: 'fork', x: x + 135, y: 0, w: 28, h: 72, passed: false });
+            }
+            chunkLen = 210;
+          } else if (roll < 0.91) {
+            // 5. Macaron elevated platform with sneaky fork beneath
+            const pw = 138;
+            const py = -84;
+            state.obstacles.push({ type: 'platform', x, y: py, w: pw, h: 22, passed: false, color: Math.random() < 0.5 ? '#f9a8d4' : '#a7f3d0' });
+            addBerryArc(x + 28, 3, 40, py - 28, 8);
+            if (Math.random() < 0.65) {
+              state.obstacles.push({ type: 'fork', x: x + pw * 0.5 - 12, y: 0, w: 22, h: 46, passed: false });
+            }
+            chunkLen = 180;
+          } else {
+            // 6. Combo: knife right after cream or double fork
+            state.obstacles.push({ type: 'fork', x, y: 0, w: 22, h: 46, passed: false });
+            state.obstacles.push({ type: 'knife', x: x + 165, y: -38, w: 86, h: 20, passed: false });
+            addBerryArc(x + 178, 2, 42, -18, 0);
+            chunkLen = 270;
+          }
+
+          const speedScale = Math.min(1.45, state.speed / diff.baseSpeed);
+          const gap = (diff.spawnMinGap + Math.random() * (diff.spawnMaxGap - diff.spawnMinGap)) * speedScale;
+          state.nextSpawnX = x + chunkLen + gap;
+        }
+
+        // Prune off-screen objects behind player
+        const cull = state.p.x - 620;
+        if (state.obstacles.length > 26) state.obstacles = state.obstacles.filter((o) => o.x + o.w > cull);
+        if (state.props.length > 20) state.props = state.props.filter((pr) => pr.x + pr.w > cull);
+        if (state.collectibles.length > 40) state.collectibles = state.collectibles.filter((c) => !c.collected && c.x > cull);
+      }
+
+      /* =====================================================================
+         7. GAME FLOW & ACTIONS
+      ===================================================================== */
+      function startGame() {
+        const diff = getDiff();
+        state.phase = 'playing';
+        state.runTime = 0;
+        state.timeScale = 1;
+        state.dieTimer = 0;
+        state.worldX = 0;
+        state.distMeters = 0;
+        state.newRecord = false;
+        state.berries = 0;
+        state.speed = diff.baseSpeed;
+        state.boostTimer = 0;
+        state.boostAmount = 0;
+        state.maxSpeedSeen = diff.baseSpeed;
+        state.hp = diff.maxHp;
+        state.invulnTimer = 0;
+        state.shakeTime = 0;
+        state.shakeMag = 0;
+
+        state.p = {
+          x: 0,
+          y: 0,
+          vy: 0,
+          w: 58,
+          h: 48,
+          onGround: true,
+          jumpsLeft: 2,
+          coyoteTimer: 0,
+          jumpBuffer: 0,
+          squishing: false,
+          slamming: false,
+          scaleX: 1,
+          scaleY: 1,
+          scaleVelX: 0,
+          scaleVelY: 0,
+          shear: 0,
+          shearVel: 0,
+          splatted: false,
+          scooped: false,
+          stride: 0
+        };
+
+        state.spoonGap = diff.spoonStartGap;
+        state.spoonLunge = 0;
+        state.obstacles = [];
+        state.props = [];
+        state.collectibles = [];
+        state.particles = [];
+        state.popups = [];
+        state.splatPuddles = [];
+        state.nextSpawnX = 480;
+
+        state.squishPointers.clear();
+        state.jumpPointers.clear();
+        state.keys.jump = false;
+        state.keys.squish = false;
+        state.jumpHeld = false;
+        updatePadVisuals();
+
+        ensureGenerated();
+        updateHpUI();
+        hudDistEl.textContent = '0';
+        hudBerriesEl.textContent = '0';
+        hudSpoonPillEl.classList.remove('spoon-urgent');
+
+        startOverlay.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+        hudEl.classList.remove('hidden');
+        touchControlsEl.classList.remove('hidden');
+      }
+
+      function requestJump() {
+        if (state.phase !== 'playing') return;
+        state.p.jumpBuffer = 0.12;
+        state.jumpHeld = true;
+      }
+
+      function releaseJump() {
+        state.jumpHeld = false;
+        // Variable jump height: releasing early trims upward momentum cleanly
+        if (state.phase === 'playing' && state.p.vy < -280) {
+          state.p.vy *= 0.68;
+        }
+      }
+
+      function performJump(isDouble) {
+        const p = state.p;
+        p.vy = isDouble ? DOUBLE_JUMP_VEL : JUMP_VEL;
+        p.onGround = false;
+        p.slamming = false;
+        p.squishing = false;
+        p.coyoteTimer = 0;
+        p.jumpBuffer = 0;
+        p.jumpsLeft = isDouble ? 0 : 1;
+
+        // Juicy vertical stretch!
+        p.scaleX = isDouble ? 0.72 : 0.76;
+        p.scaleY = isDouble ? 1.38 : 1.32;
+        p.shear = isDouble ? 0.22 : 0.16;
+        sfx.playJump(isDouble);
+
+        spawnParticles(p.x, p.y - 4, isDouble ? '#fef08a' : '#fffbeb', isDouble ? 8 : 5, 170, 500);
+        if (isDouble) {
+          spawnPopup(p.x, p.y - 54, 'ボヨン！', '#fde047', 0.5);
+        }
+      }
+
+      function hurtOrDie(type, reasonText, knockSpoon = true) {
+        if (state.phase !== 'playing') return;
+        if (type !== 'spoon' && state.invulnTimer > 0) return;
+
+        if (type !== 'spoon' && state.hp > 1) {
+          // Survive with a crack & brief invulnerability (Normal mode)
+          state.hp -= 1;
+          state.invulnTimer = 1.45;
+          state.p.scaleX = 1.45;
+          state.p.scaleY = 0.62;
+          state.p.slamming = false;
+          if (knockSpoon) state.spoonGap = Math.max(42, state.spoonGap - 45);
+          triggerShake(8, 0.24);
+          sfx.playHurt();
+          updateHpUI();
+          spawnParticles(state.p.x, state.p.y - 24, '#fde047', 12, 240);
+          spawnPopup(state.p.x, state.p.y - 68, 'ヒビ入った！', '#fb7185', 0.85);
+          return;
+        }
+
+        // Fatal!
+        state.phase = 'dying';
+        state.dieType = type;
+        state.dieText = reasonText;
+        state.dieTimer = 0;
+        state.timeScale = 0.34;
+        state.hp = 0;
+        updateHpUI();
+
+        state.squishPointers.clear();
+        state.jumpPointers.clear();
+        updatePadVisuals();
+        touchControlsEl.classList.add('hidden');
+        triggerShake(13, 0.35);
+
+        if (type === 'spoon') {
+          state.p.scooped = true;
+          state.spoonLunge = 1;
+          sfx.playScoop();
+          spawnPopup(state.p.x, state.p.y - 78, 'パクッ！！😋', '#fb7185', 1.3);
+        } else {
+          state.p.splatted = true;
+          state.p.y = Math.min(0, state.p.y);
+          state.splatPuddles.push({ x: state.p.x, r: 62 });
+          sfx.playSplat();
+          spawnParticles(state.p.x, state.p.y - 16, '#fde047', 24, 340);
+          spawnParticles(state.p.x, state.p.y - 24, '#78350f', 16, 300);
+          spawnPopup(state.p.x, state.p.y - 72, 'グチャッ！！💥', '#f43f5e', 1.3);
+        }
+
+        const finalM = Math.floor(state.distMeters);
+        if (finalM > state.bestDist) {
+          state.bestDist = finalM;
+          state.newRecord = true;
+          saveBest();
+        }
+      }
+
+      function showGameOver() {
+        state.phase = 'gameover';
+        hudEl.classList.add('hidden');
+        const diff = getDiff();
+        const finalM = Math.floor(state.distMeters);
+
+        goTagEl.textContent = state.dieType === 'spoon'
+          ? `🥄 完食！（${diff.label}）`
+          : `💥 グチャッ！（${diff.label}）`;
+        goRankEl.textContent = getRank(finalM);
+        goReasonEl.textContent = state.dieText;
+        goDistEl.textContent = String(finalM);
+        goBestEl.textContent = String(state.bestDist);
+        goBerriesEl.textContent = String(state.berries);
+        goMaxSpdEl.textContent = `${Math.round(state.maxSpeedSeen / 10)}km`;
+        goNewRecordEl.classList.toggle('hidden', !state.newRecord);
+        setDifficulty(state.diffId);
+        gameoverOverlay.classList.remove('hidden');
+      }
+
+      function isSquishHeld() {
+        return state.keys.squish || state.squishPointers.size > 0;
+      }
+
+      function updatePadVisuals() {
+        padSquishEl.classList.toggle('pressed-squish', isSquishHeld());
+        padJumpEl.classList.toggle('pressed-jump', state.keys.jump || state.jumpPointers.size > 0);
+      }
+
+      /* =====================================================================
+         8. UPDATE LOOP
+      ===================================================================== */
+      function update(rawDt) {
+        state.time += rawDt;
+
+        if (state.shakeTime > 0) {
+          state.shakeTime = Math.max(0, state.shakeTime - rawDt);
+          if (state.shakeTime === 0) state.shakeMag = 0;
+        }
+
+        // Start screen idle jiggle
+        if (state.phase === 'start') {
+          state.p.x += 120 * rawDt;
+          state.p.stride += 9 * rawDt;
+          state.p.scaleX = 1 + Math.sin(state.time * 7.5) * 0.08;
+          state.p.scaleY = 1 - Math.sin(state.time * 7.5) * 0.08;
+          state.p.shear = 0.08 + Math.sin(state.time * 5) * 0.06;
+          return;
+        }
+
+        if (state.phase === 'dying') {
+          state.dieTimer += rawDt;
+          state.timeScale = Math.min(1, state.timeScale + rawDt * 0.65);
+          if (state.dieTimer >= 1.25) {
+            showGameOver();
+          }
+        }
+
+        const dt = rawDt * state.timeScale;
+        const diff = getDiff();
+        const p = state.p;
+
+        // Update particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.life -= dt;
+          if (pt.life <= 0) { state.particles.splice(i, 1); continue; }
+          pt.vy += pt.grav * dt;
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          if (pt.y > 0) { pt.y = 0; pt.vy *= -0.25; pt.vx *= 0.6; }
+        }
+
+        // Update popups
+        for (let i = state.popups.length - 1; i >= 0; i--) {
+          const pop = state.popups[i];
+          pop.life -= rawDt;
+          pop.y -= 52 * rawDt;
+          if (pop.life <= 0) state.popups.splice(i, 1);
+        }
+
+        if (state.phase !== 'playing') return;
+
+        state.runTime += dt;
+        if (state.invulnTimer > 0) state.invulnTimer = Math.max(0, state.invulnTimer - dt);
+
+        // Speed ramp + boost decay
+        const targetBase = Math.min(diff.maxSpeed, diff.baseSpeed + state.runTime * diff.accelPerSec);
+        if (state.boostTimer > 0) {
+          state.boostTimer -= dt;
+          state.speed += (targetBase + state.boostAmount - state.speed) * Math.min(1, dt * 10);
+        } else {
+          state.speed += (targetBase - state.speed) * Math.min(1, dt * 4);
+        }
+
+        const squishHeld = isSquishHeld();
+        const squishSlow = p.onGround && squishHeld && state.boostTimer <= 0 ? 0.84 : 1.0;
+        const moveVx = state.speed * squishSlow;
+        if (moveVx > state.maxSpeedSeen) state.maxSpeedSeen = moveVx;
+
+        const prevY = p.y;
+        p.x += moveVx * dt;
+        state.distMeters = p.x / PX_PER_METER;
+        hudDistEl.textContent = String(Math.floor(state.distMeters));
+
+        // Jump buffer & coyote time
+        if (p.onGround) p.coyoteTimer = 0.095;
+        else p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
+        if (p.jumpBuffer > 0) p.jumpBuffer = Math.max(0, p.jumpBuffer - dt);
+
+        if (p.jumpBuffer > 0) {
+          if (p.coyoteTimer > 0) {
+            performJump(false);
+          } else if (p.jumpsLeft > 0) {
+            performJump(true);
+          }
+        }
+
+        // Squish / Fast-fall slam
+        p.squishing = p.onGround && squishHeld;
+        if (!p.onGround && squishHeld && !p.slamming) {
+          p.slamming = true;
+          p.vy = Math.max(p.vy, 360);
+        } else if (!squishHeld && p.slamming && p.vy < SPLAT_VY_THRESHOLD * 0.72) {
+          p.slamming = false;
+        }
+
+        // Vertical motion
+        const grav = p.slamming ? SLAM_GRAVITY : GRAVITY;
+        p.vy += grav * dt;
+        p.y += p.vy * dt;
+
+        let landed = false;
+        let landedOnPlatform = false;
+        const impactVy = p.vy;
+
+        // One-way macaron platforms
+        if (p.vy >= 0) {
+          for (const o of state.obstacles) {
+            if (o.type !== 'platform') continue;
+            if (p.x + 20 > o.x && p.x - 20 < o.x + o.w) {
+              if (prevY <= o.y + 8 && p.y >= o.y) {
+                p.y = o.y;
+                p.vy = 0;
+                landed = true;
+                landedOnPlatform = true;
+                break;
+              }
+            }
+          }
+        }
+
+        // Main table surface
+        if (!landed && p.y >= 0) {
+          p.y = 0;
+          p.vy = 0;
+          landed = true;
+        }
+
+        // Check whipped cream bounce before applying hard-landing splat!
+        let hitCream = false;
+        if (landed && !landedOnPlatform) {
+          for (const pr of state.props) {
+            if (pr.type === 'cream' && Math.abs(p.x - (pr.x + pr.w * 0.5)) < pr.w * 0.62) {
+              hitCream = true;
+              const isSlamBounce = p.slamming || impactVy >= SPLAT_VY_THRESHOLD * 0.8;
+              p.vy = isSlamBounce ? SLAM_CREAM_VEL : CREAM_BOUNCE_VEL;
+              p.onGround = false;
+              p.slamming = false;
+              p.jumpsLeft = 1;
+              p.scaleX = 0.68;
+              p.scaleY = 1.48;
+              sfx.playCream();
+              state.spoonGap = Math.min(state.spoonMaxGap, state.spoonGap + (isSlamBounce ? 32 : 16));
+              spawnParticles(p.x, -8, '#ffffff', isSlamBounce ? 16 : 10, 260, 620);
+              spawnPopup(p.x, -68, isSlamBounce ? '超ボヨン！！✨' : 'ふわっ！', '#ffffff', 0.75);
+              break;
+            }
+          }
+        }
+
+        if (!hitCream) {
+          if (landed && !p.onGround) {
+            // Hard landing check!
+            if (p.slamming && impactVy >= SPLAT_VY_THRESHOLD) {
+              hurtOrDie('splat', '急降下の衝撃でプリンがグチャッと崩壊した…');
+              if (state.phase !== 'playing') return;
+            } else {
+              const force = Math.min(1, impactVy / 800);
+              p.scaleX = 1 + force * 0.36;
+              p.scaleY = 1 - force * 0.28;
+              p.shear = -0.14 * force;
+              spawnParticles(p.x, p.y - 2, '#fef08a', 4, 110, 420);
+            }
+          }
+          p.onGround = landed;
+          if (landed) {
+            p.jumpsLeft = 2;
+            p.slamming = false;
+          }
+        }
+
+        // Running bounce & soft-body spring-damper deformation
+        if (p.onGround) {
+          p.stride += moveVx * 0.036 * dt;
+        }
+        const targetSX = p.squishing ? 1.44 : (p.slamming ? 0.72 : 1 + (p.onGround ? Math.sin(p.stride) * 0.05 : 0));
+        const targetSY = p.squishing ? 0.54 : (p.slamming ? 1.38 : 1 - (p.onGround ? Math.sin(p.stride) * 0.05 : 0));
+        const targetShear = p.squishing ? 0.14 : (state.boostTimer > 0 ? 0.22 : (p.onGround ? Math.sin(p.stride * 0.5) * 0.08 + 0.06 : Math.max(-0.22, Math.min(0.22, -p.vy * 0.00022))));
+
+        const k = 210;
+        const damp = 13;
+        p.scaleVelX += ((targetSX - p.scaleX) * k - p.scaleVelX * damp) * dt;
+        p.scaleVelY += ((targetSY - p.scaleY) * k - p.scaleVelY * damp) * dt;
+        p.shearVel += ((targetShear - p.shear) * 140 - p.shearVel * 9.5) * dt;
+        p.scaleX += p.scaleVelX * dt;
+        p.scaleY += p.scaleVelY * dt;
+        p.shear += p.shearVel * dt;
+
+        // Caramel puddle speed boost & trailing drops
+        for (const pr of state.props) {
+          if (pr.usedCooldown > 0) pr.usedCooldown -= dt;
+          if (pr.type === 'caramel' && p.onGround && Math.abs(p.y) < 4) {
+            if (p.x > pr.x && p.x < pr.x + pr.w) {
+              if (pr.usedCooldown <= 0) {
+                pr.usedCooldown = 1.2;
+                state.boostTimer = 1.05;
+                state.boostAmount = 135;
+                state.spoonGap = Math.min(state.spoonMaxGap, state.spoonGap + 24);
+                sfx.playSlide();
+                spawnPopup(p.x, -62, 'ツルッと加速！💨', '#f59e0b', 0.7);
+              }
+              if (Math.random() < dt * 28) {
+                spawnParticles(p.x - 16, -2, '#92400e', 1, 130, 500);
+              }
+            }
+          }
+        }
+
+        // Strawberries (collectibles)
+        const hitW = p.squishing ? 28 : 21;
+        const hitH = p.squishing ? 22 : 40;
+        const pLeft = p.x - hitW;
+        const pRight = p.x + hitW;
+        const pTop = p.y - hitH;
+        const pBottom = p.y - 2;
+
+        for (const c of state.collectibles) {
+          if (c.collected) continue;
+          const dx = p.x - c.x;
+          const dy = (p.y - hitH * 0.5) - c.y;
+          if (dx * dx + dy * dy < 32 * 32) {
+            c.collected = true;
+            state.berries += 1;
+            hudBerriesEl.textContent = String(state.berries);
+            state.spoonGap = Math.min(state.spoonMaxGap, state.spoonGap + 15);
+            sfx.playBerry();
+            spawnParticles(c.x, c.y, '#fb7185', 8, 180, 420);
+          }
+        }
+
+        // Obstacle collisions (forgiving inner hitboxes for crisp fun!)
+        for (const o of state.obstacles) {
+          if (o.type === 'platform') continue;
+          if (o.type === 'fork') {
+            const ox1 = o.x + 5;
+            const ox2 = o.x + o.w - 5;
+            const oy1 = -o.h + 6;
+            const oy2 = 0;
+            if (pRight > ox1 && pLeft < ox2 && pBottom > oy1 && pTop < oy2) {
+              hurtOrDie('fork', 'フォークの柵にグサッと突き刺さった…');
+              if (state.phase !== 'playing') return;
+            }
+          } else if (o.type === 'knife') {
+            const ox1 = o.x + 8;
+            const ox2 = o.x + o.w - 10;
+            const oy1 = o.y - o.h + 4;
+            const oy2 = o.y - 3;
+            if (pRight > ox1 && pLeft < ox2 && pBottom > oy1 && pTop < oy2) {
+              hurtOrDie('knife', '空飛ぶバターナイフに真っ二つにされた…');
+              if (state.phase !== 'playing') return;
+            }
+          }
+        }
+
+        // Giant silver spoon pursuit
+        const creep = diff.spoonCreep + (p.squishing && state.boostTimer <= 0 ? diff.spoonSquishPenalty : 0);
+        const boostPush = state.boostTimer > 0 ? 18 : 0;
+        state.spoonGap -= (creep - boostPush) * dt;
+        state.spoonGap = Math.min(state.spoonMaxGap, state.spoonGap);
+
+        const dangerRatio = 1 - Math.max(0, Math.min(1, state.spoonGap / state.spoonMaxGap));
+        hudSpoonBarEl.style.width = `${Math.max(8, dangerRatio * 100)}%`;
+        hudSpoonPillEl.classList.toggle('spoon-urgent', state.spoonGap < 68);
+
+        if (state.spoonGap <= 18) {
+          hurtOrDie('spoon', '追いついた巨大な銀のスプーンに美味しく食べられた…');
+          return;
+        }
+
+        ensureGenerated();
+      }
+
+      /* =====================================================================
+         9. RENDERING
+      ===================================================================== */
+      function roundRect(x, y, w, h, r) {
+        const rad = Math.min(r, w * 0.5, h * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
+      }
+
+      function drawBackground(scale, logicalW, groundScreenY) {
+        // Warm sunny patisserie wallpaper
+        const wall = ctx.createLinearGradient(0, 0, 0, groundScreenY);
+        wall.addColorStop(0, '#fff7e0');
+        wall.addColorStop(0.65, '#ffe8b6');
+        wall.addColorStop(1, '#fbd38d');
+        ctx.fillStyle = wall;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // Soft vertical cafe pastel stripes (parallax)
+        const stripeW = 54 * scale;
+        const off1 = -((state.p.x * 0.14 * scale) % (stripeW * 2));
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+        for (let sx = off1 - stripeW * 2; sx < viewW + stripeW * 2; sx += stripeW * 2) {
+          ctx.fillRect(sx, 0, stripeW, groundScreenY);
+        }
+
+        // Cute hanging bunting / awning triangles near top
+        const awW = 46 * scale;
+        const off2 = -((state.p.x * 0.25 * scale) % (awW * 2));
+        for (let ax = off2 - awW * 2; ax < viewW + awW * 2; ax += awW) {
+          const idx = Math.round((ax - off2) / awW);
+          ctx.fillStyle = idx % 2 === 0 ? 'rgba(244, 63, 94, 0.22)' : 'rgba(255, 255, 255, 0.45)';
+          ctx.beginPath();
+          ctx.arc(ax + awW * 0.5, 0, awW * 0.5, 0, Math.PI);
+          ctx.fill();
+        }
+
+        // Distant framed cafe silhouette windows & shelves
+        const winSpan = 280 * scale;
+        const offW = -((state.p.x * 0.18 * scale) % winSpan);
+        for (let wx = offW - winSpan; wx < viewW + winSpan; wx += winSpan) {
+          const wy = groundScreenY - 260 * scale;
+          ctx.fillStyle = 'rgba(255, 253, 245, 0.65)';
+          ctx.strokeStyle = 'rgba(139, 69, 19, 0.22)';
+          ctx.lineWidth = 3 * scale;
+          roundRect(wx + 40 * scale, wy, 110 * scale, 130 * scale, 55 * scale);
+          ctx.fill();
+          ctx.stroke();
+          // Window cross
+          ctx.beginPath();
+          ctx.moveTo(wx + 95 * scale, wy);
+          ctx.lineTo(wx + 95 * scale, wy + 130 * scale);
+          ctx.moveTo(wx + 40 * scale, wy + 72 * scale);
+          ctx.lineTo(wx + 150 * scale, wy + 72 * scale);
+          ctx.stroke();
+        }
+
+        // Red-and-white gingham tablecloth apron below counter edge
+        const clothTop = groundScreenY;
+        ctx.fillStyle = '#fff5f5';
+        ctx.fillRect(0, clothTop, viewW, viewH - clothTop);
+
+        const sq = 28 * scale;
+        const offC = -((state.p.x * scale) % (sq * 2));
+        for (let cy = clothTop; cy < viewH + sq; cy += sq) {
+          const row = Math.floor((cy - clothTop) / sq);
+          for (let cx = offC - sq * 2; cx < viewW + sq * 2; cx += sq) {
+            const col = Math.round((cx - offC) / sq);
+            if ((row + col) % 2 === 0) {
+              ctx.fillStyle = 'rgba(225, 29, 72, 0.24)';
+              ctx.fillRect(cx, cy, sq, sq);
+            }
+          }
+        }
+
+        // Wooden tabletop rim
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(0, clothTop - 4 * scale, viewW, 14 * scale);
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(0, clothTop - 4 * scale, viewW, 5 * scale);
+        ctx.fillStyle = OUTLINE;
+        ctx.fillRect(0, clothTop - 5 * scale, viewW, 3 * scale);
+      }
+
+      function drawPudding() {
+        const p = state.p;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+
+        // Blink while invulnerable
+        if (state.invulnTimer > 0 && Math.floor(state.time * 18) % 2 === 0) {
+          ctx.globalAlpha = 0.45;
+        }
+
+        // Contact shadow on table
+        if (p.y < 0) {
+          const shScale = Math.max(0.35, 1 + p.y / 320);
+          ctx.fillStyle = 'rgba(74, 30, 10, 0.22)';
+          ctx.beginPath();
+          ctx.ellipse(0, -p.y + 1, 28 * shScale, 6 * shScale, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // If splatted, draw flat melted pancake pudding!
+        if (p.splatted) {
+          ctx.fillStyle = '#fde047';
+          ctx.strokeStyle = OUTLINE;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(0, -5, 58, 12, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#78350f';
+          ctx.beginPath();
+          ctx.ellipse(4, -10, 32, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // X_X eyes
+          ctx.lineWidth = 2.4;
+          [[-12, -5], [10, -5]].forEach(([ex, ey]) => {
+            ctx.beginPath();
+            ctx.moveTo(ex - 3.5, ey - 3.5); ctx.lineTo(ex + 3.5, ey + 3.5);
+            ctx.moveTo(ex + 3.5, ey - 3.5); ctx.lineTo(ex - 3.5, ey + 3.5);
+            ctx.stroke();
+          });
+          ctx.restore();
+          return;
+        }
+
+        // If scooped by spoon, lift slightly into spoon bowl
+        if (p.scooped) {
+          ctx.translate(-8, -28);
+          ctx.rotate(-0.3);
+        }
+
+        // Soft-body shear + squash-and-stretch matrix
+        ctx.transform(1, 0, p.shear, 1, 0, 0);
+        ctx.scale(p.scaleX, p.scaleY);
+
+        const w = p.w;
+        const h = p.h;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        // Little tiny frantic legs!
+        if (p.onGround || state.phase === 'start') {
+          const sw = Math.sin(p.stride) * 7;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(-10, -2); ctx.lineTo(-12 - sw, 5);
+          ctx.moveTo(10, -2);  ctx.lineTo(12 + sw, 5);
+          ctx.stroke();
+          ctx.lineWidth = 3;
+        }
+
+        // Custard body (classic trapezoid with rounded corners)
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.5, -2);
+        ctx.quadraticCurveTo(-w * 0.46, -h * 0.55, -w * 0.34, -h + 4);
+        ctx.quadraticCurveTo(0, -h - 6, w * 0.34, -h + 4);
+        ctx.quadraticCurveTo(w * 0.46, -h * 0.55, w * 0.5, -2);
+        ctx.quadraticCurveTo(0, 4, -w * 0.5, -2);
+        ctx.closePath();
+
+        const bodyGrad = ctx.createLinearGradient(0, -h, 0, 0);
+        bodyGrad.addColorStop(0, '#fef08a');
+        bodyGrad.addColorStop(0.65, '#facc15');
+        bodyGrad.addColorStop(1, '#eab308');
+        ctx.fillStyle = bodyGrad;
+        ctx.fill();
+        ctx.stroke();
+
+        // Glossy pudding highlight
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.48)';
+        ctx.beginPath();
+        ctx.ellipse(-w * 0.24, -h * 0.45, 5, 11, 0.22, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rich caramel glaze cap with cute drips
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.37, -h * 0.68);
+        ctx.quadraticCurveTo(-w * 0.35, -h + 3, -w * 0.3, -h + 2);
+        ctx.quadraticCurveTo(0, -h - 7, w * 0.3, -h + 2);
+        ctx.quadraticCurveTo(w * 0.35, -h + 3, w * 0.37, -h * 0.68);
+        ctx.quadraticCurveTo(w * 0.22, -h * 0.5, w * 0.12, -h * 0.66);
+        ctx.quadraticCurveTo(0, -h * 0.46, -w * 0.12, -h * 0.66);
+        ctx.quadraticCurveTo(-w * 0.24, -h * 0.52, -w * 0.37, -h * 0.68);
+        ctx.closePath();
+        ctx.fillStyle = state.diffId === 'extreme' ? '#5c240c' : '#92400e';
+        ctx.fill();
+        ctx.stroke();
+
+        // Crack line if damaged (hp === 1 in Normal mode)
+        if (getDiff().maxHp > 1 && state.hp === 1) {
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(-14, -h * 0.6);
+          ctx.lineTo(-6, -h * 0.45);
+          ctx.lineTo(-10, -h * 0.32);
+          ctx.stroke();
+        }
+
+        // Expressive frantic anime face!
+        const scared = state.spoonGap < 72 || p.slamming || p.scooped;
+        ctx.fillStyle = OUTLINE;
+        if (scared) {
+          // Huge panicked O_O eyes
+          ctx.fillStyle = '#fff';
+          ctx.beginPath();
+          ctx.arc(-6, -20, 5.5, 0, Math.PI * 2);
+          ctx.arc(10, -20, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = OUTLINE;
+          ctx.beginPath();
+          ctx.arc(-8, -20, 2.2, 0, Math.PI * 2); // glancing back at spoon!
+          ctx.arc(8, -20, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+          // Screaming mouth
+          ctx.fillStyle = '#e11d48';
+          ctx.beginPath();
+          ctx.ellipse(2, -10, 5, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          // Cute determined running eyes
+          ctx.beginPath();
+          ctx.arc(-5, -20, 3.2, 0, Math.PI * 2);
+          ctx.arc(11, -20, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.beginPath();
+          ctx.arc(-4, -21, 1.1, 0, Math.PI * 2);
+          ctx.arc(12, -21, 1.1, 0, Math.PI * 2);
+          ctx.fill();
+          // Rosy cheeks
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.35)';
+          ctx.beginPath();
+          ctx.ellipse(-12, -15, 4.5, 2.5, 0, 0, Math.PI * 2);
+          ctx.ellipse(18, -15, 4.5, 2.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Open mouth
+          ctx.strokeStyle = OUTLINE;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(3, -14, 3.2, 0.1, Math.PI - 0.1);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+
+        // Slam warning indicator above pudding when falling fast!
+        if (state.phase === 'playing' && p.slamming && p.vy > SPLAT_VY_THRESHOLD * 0.72) {
+          ctx.save();
+          ctx.font = '900 13px "M PLUS Rounded 1c", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = '#fff';
+          ctx.strokeText('⚠️ 危険！', p.x, p.y - 68);
+          ctx.fillStyle = '#e11d48';
+          ctx.fillText('⚠️ 危険！', p.x, p.y - 68);
+          ctx.restore();
+        }
+      }
+
+      function drawGiantSpoon() {
+        const p = state.p;
+        const sx = p.x - state.spoonGap - 18 + state.spoonLunge * 28;
+        const hover = Math.sin(state.time * 9) * 6;
+        const sy = -36 + hover + Math.min(0, p.y * 0.25);
+
+        ctx.save();
+        ctx.translate(sx, sy);
+        const tilt = state.spoonLunge > 0 ? 0.35 : -0.18 + Math.sin(state.time * 7) * 0.06;
+        ctx.rotate(tilt);
+
+        // Long metallic handle stretching off left
+        const grad = ctx.createLinearGradient(0, -18, 0, 18);
+        grad.addColorStop(0, '#f8fafc');
+        grad.addColorStop(0.5, '#cbd5e1');
+        grad.addColorStop(1, '#64748b');
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 3.2;
+
+        roundRect(-290, -10, 260, 20, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Huge intimidating spoon bowl
+        ctx.beginPath();
+        ctx.ellipse(2, 0, 44, 24, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Shiny inner concave highlight
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = 0.65;
+        ctx.beginPath();
+        ctx.ellipse(6, -6, 26, 9, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        // Menacing glint star when close!
+        if (state.spoonGap < 105 && state.phase === 'playing') {
+          const g = 0.6 + 0.4 * Math.sin(state.time * 18);
+          ctx.strokeStyle = `rgba(255, 255, 255, ${g})`;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(28, -14); ctx.lineTo(44, -14);
+          ctx.moveTo(36, -22); ctx.lineTo(36, -6);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function render() {
+        const isEmbed = document.documentElement.classList.contains('in-embed');
+        const scale = viewH / LOGICAL_H;
+        const logicalW = viewW / scale;
+        const groundScreenY = viewH * (isEmbed ? 0.72 : 0.78);
+        const camOffsetX = Math.min(viewW * 0.36, 170 * scale);
+
+        let sx = 0;
+        let sy = 0;
+        if (state.shakeTime > 0) {
+          sx = (Math.random() - 0.5) * state.shakeMag * 2;
+          sy = (Math.random() - 0.5) * state.shakeMag * 2;
+        }
+
+        ctx.save();
+        ctx.translate(sx, sy);
+
+        drawBackground(scale, logicalW, groundScreenY);
+
+        // World transform
+        ctx.save();
+        ctx.translate(camOffsetX, groundScreenY);
+        ctx.scale(scale, scale);
+        ctx.translate(-state.p.x, 0);
+
+        const leftBound = state.p.x - (camOffsetX / scale) - 180;
+        const rightBound = state.p.x + ((viewW - camOffsetX) / scale) + 180;
+
+        // 1. Props (caramel puddles & whipped cream bounce pads)
+        for (const pr of state.props) {
+          if (pr.x + pr.w < leftBound || pr.x > rightBound) continue;
+          if (pr.type === 'caramel') {
+            ctx.fillStyle = '#92400e';
+            ctx.strokeStyle = OUTLINE;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.ellipse(pr.x + pr.w * 0.5, 0, pr.w * 0.5, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.55)';
+            ctx.beginPath();
+            ctx.ellipse(pr.x + pr.w * 0.36, -2, pr.w * 0.16, 2, 0, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (pr.type === 'cream') {
+            const cx = pr.x + pr.w * 0.5;
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = OUTLINE;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.arc(cx - 16, -8, 16, 0, Math.PI * 2);
+            ctx.arc(cx + 16, -8, 16, 0, Math.PI * 2);
+            ctx.arc(cx, -18, 19, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            // Swirl tip
+            ctx.beginPath();
+            ctx.moveTo(cx - 8, -32);
+            ctx.quadraticCurveTo(cx, -44, cx + 6, -34);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+
+        // Splat puddle from game over
+        for (const sp of state.splatPuddles) {
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath();
+          ctx.ellipse(sp.x, 1, sp.r, 8, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 2. Obstacles (forks, floating knives, macaron platforms)
+        for (const o of state.obstacles) {
+          if (o.x + o.w < leftBound || o.x > rightBound) continue;
+          if (o.type === 'platform') {
+            // Fluffy pastel macaron platform!
+            ctx.strokeStyle = OUTLINE;
+            ctx.lineWidth = 2.6;
+            roundRect(o.x, o.y, o.w, o.h * 0.42, 7);
+            ctx.fillStyle = o.color;
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#fffbeb';
+            ctx.fillRect(o.x + 6, o.y + o.h * 0.4, o.w - 12, o.h * 0.24);
+            roundRect(o.x, o.y + o.h * 0.58, o.w, o.h * 0.42, 7);
+            ctx.fillStyle = o.color;
+            ctx.fill(); ctx.stroke();
+          } else if (o.type === 'fork') {
+            // Shiny upright silver fork fence
+            ctx.fillStyle = '#cbd5e1';
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 2.6;
+            const cx = o.x + o.w * 0.5;
+            // Handle base
+            roundRect(cx - 5, -o.h * 0.5, 10, o.h * 0.5 + 2, 3);
+            ctx.fill(); ctx.stroke();
+            // 3 sharp tines
+            [-7, 0, 7].forEach((tx) => {
+              ctx.beginPath();
+              ctx.moveTo(cx + tx - 2.5, -o.h * 0.45);
+              ctx.lineTo(cx + tx, -o.h);
+              ctx.lineTo(cx + tx + 2.5, -o.h * 0.45);
+              ctx.closePath();
+              ctx.fill(); ctx.stroke();
+            });
+          } else if (o.type === 'knife') {
+            // Floating horizontal butter knife (duck under!)
+            const bob = Math.sin(state.time * 6 + o.x * 0.02) * 2.5;
+            ctx.save();
+            ctx.translate(o.x, o.y - o.h * 0.5 + bob);
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 2.6;
+            // Blade pointing left
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(10, -10, o.w - 28, -9);
+            ctx.lineTo(o.w - 28, 9);
+            ctx.quadraticCurveTo(10, 10, 0, 0);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            // Wooden handle on right
+            ctx.fillStyle = '#b45309';
+            roundRect(o.w - 30, -8, 30, 16, 5);
+            ctx.fill(); ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // 3. Collectible Strawberries
+        for (const c of state.collectibles) {
+          if (c.collected || c.x < leftBound || c.x > rightBound) continue;
+          const cy = c.y + Math.sin(state.time * 6 + c.phase) * 4;
+          ctx.save();
+          ctx.translate(c.x, cy);
+          ctx.fillStyle = '#e11d48';
+          ctx.strokeStyle = OUTLINE;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(0, 11);
+          ctx.bezierCurveTo(-12, 4, -10, -10, 0, -9);
+          ctx.bezierCurveTo(10, -10, 12, 4, 0, 11);
+          ctx.fill(); ctx.stroke();
+          // Green leaf
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath();
+          ctx.ellipse(0, -10, 7, 3.5, 0, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+
+        // 4. Giant Silver Spoon & Pudding
+        drawGiantSpoon();
+        drawPudding();
+
+        // 5. Particles
+        for (const pt of state.particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 6. Floating comic popups
+        for (const pop of state.popups) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, (pop.life / pop.maxLife) * 1.4));
+          ctx.font = '900 18px "M PLUS Rounded 1c", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 4.5;
+          ctx.strokeStyle = OUTLINE;
+          ctx.strokeText(pop.text, pop.x, pop.y);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, pop.x, pop.y);
+          ctx.restore();
+        }
+
+        // Opening 3s mini hint
+        if (state.phase === 'playing' && state.runTime < 3.0) {
+          ctx.save();
+          ctx.globalAlpha = state.runTime < 2.2 ? 1 : 1 - (state.runTime - 2.2) / 0.8;
+          ctx.font = '900 15px "M PLUS Rounded 1c", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = OUTLINE;
+          ctx.strokeText('右でジャンプ！左でぺたんこ！', state.p.x + 70, -130);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillText('右でジャンプ！左でぺたんこ！', state.p.x + 70, -130);
+          ctx.restore();
+        }
+
+        ctx.restore(); // End world transform
+
+        // Red danger edge vignette when spoon is inches away
+        if (state.phase === 'playing' && state.spoonGap < 78) {
+          const a = Math.min(0.42, (1 - state.spoonGap / 78) * 0.5);
+          const vig = ctx.createLinearGradient(0, 0, viewW * 0.45, 0);
+          vig.addColorStop(0, `rgba(225, 29, 72, ${a})`);
+          vig.addColorStop(1, 'rgba(225, 29, 72, 0)');
+          ctx.fillStyle = vig;
+          ctx.fillRect(0, 0, viewW * 0.45, viewH);
+        }
+
+        ctx.restore(); // End shake
+      }
+
+      /* =====================================================================
+         10. INPUT, RESIZE & SHARE
+      ===================================================================== */
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        canvas.width = Math.round(viewW * dpr);
+        canvas.height = Math.round(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function bindJumpPad(el) {
+        el.addEventListener('pointerdown', (e) => {
+          if (state.phase !== 'playing') return;
+          e.preventDefault();
+          sfx.init();
+          state.jumpPointers.add(e.pointerId);
+          requestJump();
+          updatePadVisuals();
+          try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+        const end = (e) => {
+          if (state.jumpPointers.delete(e.pointerId)) {
+            if (state.jumpPointers.size === 0 && !state.keys.jump) releaseJump();
+            updatePadVisuals();
+          }
+        };
+        el.addEventListener('pointerup', end);
+        el.addEventListener('pointercancel', end);
+      }
+
+      function bindSquishPad(el) {
+        el.addEventListener('pointerdown', (e) => {
+          if (state.phase !== 'playing') return;
+          e.preventDefault();
+          sfx.init();
+          state.squishPointers.add(e.pointerId);
+          updatePadVisuals();
+          try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+        const end = (e) => {
+          state.squishPointers.delete(e.pointerId);
+          updatePadVisuals();
+        };
+        el.addEventListener('pointerup', end);
+        el.addEventListener('pointercancel', end);
+      }
+
+      bindJumpPad(padJumpEl);
+      bindSquishPad(padSquishEl);
+
+      // Tapping anywhere on canvas also works (left 45% = squish, right 55% = jump)
+      const canvasPtrSide = new Map();
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.phase !== 'playing') return;
+        e.preventDefault();
+        sfx.init();
+        if (e.clientX < viewW * 0.45) {
+          canvasPtrSide.set(e.pointerId, 'squish');
+          state.squishPointers.add(e.pointerId);
+        } else {
+          canvasPtrSide.set(e.pointerId, 'jump');
+          state.jumpPointers.add(e.pointerId);
+          requestJump();
+        }
+        updatePadVisuals();
+      });
+      const releaseCanvas = (e) => {
+        const side = canvasPtrSide.get(e.pointerId);
+        canvasPtrSide.delete(e.pointerId);
+        if (side === 'squish') state.squishPointers.delete(e.pointerId);
+        if (side === 'jump') {
+          state.jumpPointers.delete(e.pointerId);
+          if (state.jumpPointers.size === 0 && !state.keys.jump) releaseJump();
+        }
+        updatePadVisuals();
+      };
+      canvas.addEventListener('pointerup', releaseCanvas);
+      canvas.addEventListener('pointercancel', releaseCanvas);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+          if (e.repeat) return;
+          e.preventDefault();
+          sfx.init();
+          if (state.phase === 'start' || state.phase === 'gameover') {
+            startGame();
+          } else {
+            state.keys.jump = true;
+            requestJump();
+            updatePadVisuals();
+          }
+        } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+          e.preventDefault();
+          state.keys.squish = true;
+          updatePadVisuals();
+        } else if (e.code === 'Enter' && (state.phase === 'start' || state.phase === 'gameover')) {
+          sfx.init();
+          startGame();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+          state.keys.jump = false;
+          if (state.jumpPointers.size === 0) releaseJump();
+          updatePadVisuals();
+        } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+          state.keys.squish = false;
+          updatePadVisuals();
+        }
+      });
+
+      btnStart.addEventListener('click', () => { sfx.init(); startGame(); });
+      btnRetry.addEventListener('click', () => { sfx.init(); startGame(); });
+      btnSound.addEventListener('click', () => {
+        const on = sfx.toggle();
+        soundIconEl.textContent = on ? '🔊' : '🔇';
+      });
+      diffButtons.forEach((btn) => {
+        btn.addEventListener('click', () => { sfx.init(); setDifficulty(btn.dataset.diff); });
+      });
+
+      btnShare.addEventListener('click', () => {
+        const diff = getDiff();
+        const finalM = Math.floor(state.distMeters);
+        const rank = getRank(finalM);
+        const isPublic = /^https?:\/\//i.test(location.href) && !/usercontent\.goog|googleusercontent/i.test(location.hostname);
+        const urlLine = isPublic ? `\n${location.href}` : '';
+        const text = `🍮 ぷるぷる！プリン大脱走（${diff.label}${diff.emoji}）\n記録：${finalM}m / イチゴ ${state.berries}個\n称号「${rank}」\n${state.dieType === 'spoon' ? '🥄 ' : '💥 '}${state.dieText}${urlLine}`;
+
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('📋 コピーしたよ！LINEに貼ってね');
+        } catch (_) {
+          showToast('コピーできませんでした');
+        }
+      });
+
+      window.addEventListener('resize', resize);
+
+      /* =====================================================================
+         11. BOOTSTRAP
+      ===================================================================== */
+      let lastTs = 0;
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.033, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      window.onload = () => {
+        resize();
+        setDifficulty('hard');
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
