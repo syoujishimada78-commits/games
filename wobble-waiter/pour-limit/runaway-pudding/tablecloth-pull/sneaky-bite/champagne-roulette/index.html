@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>限界！シャンパン・ロシアンルーレット</title>
+  <meta name="description" content="スマホを回して1〜3回シャカシャカ！膨らむボトル＆フェイントに耐える爆笑シャンパン・ロシアンルーレット🍾💥" />
+  <meta property="og:title" content="限界！シャンパン・ロシアンルーレット" />
+  <meta property="og:description" content="スマホを回して1〜3回シャカシャカ！膨らむボトル＆フェイントに耐える爆笑シャンパン・ロシアンルーレット🍾💥" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ja_JP" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="theme-color" content="#14071f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet" />
+  <!-- Tone.js for procedural champagne pop, fizz & heartbeat SFX -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    input {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #14071f;
+      font-family: "M PLUS Rounded 1c", system-ui, -apple-system, sans-serif;
+      color: #fff8ee;
+      touch-action: none;
+    }
+
+    .font-lounge {
+      font-family: "Playfair Display", Georgia, serif;
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #14071f;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Glassy VIP lounge cards & pills */
+    .vip-pill {
+      background: rgba(24, 10, 38, 0.88);
+      border: 2px solid rgba(253, 230, 138, 0.72);
+      box-shadow: 0 4px 0 rgba(9, 3, 16, 0.92), 0 8px 20px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .vip-card {
+      background: linear-gradient(180deg, rgba(42, 16, 62, 0.96) 0%, rgba(18, 6, 30, 0.98) 100%);
+      border: 3px solid #fde68a;
+      box-shadow: 0 10px 0 #0c0314, 0 24px 56px rgba(0, 0, 0, 0.78);
+    }
+
+    /* Bottom Action Dock */
+    #action-dock {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: max(0.85rem, calc(0.55rem + env(safe-area-inset-bottom)));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0 0.8rem;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    /* Lift dock well above the floating Gemini button when embedded on mobile */
+    html.in-embed #action-dock {
+      bottom: max(5.1rem, calc(3.9rem + env(safe-area-inset-bottom)));
+    }
+
+    /* Shake Choice Buttons (1 / 2 / 3) */
+    .btn-shake {
+      pointer-events: auto;
+      height: 66px;
+      border-radius: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 2.5px solid #fffbeb;
+      transition: transform 0.06s ease, box-shadow 0.06s ease, opacity 0.15s ease, filter 0.15s ease;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .btn-shake:active:not(:disabled) {
+      transform: translateY(4px) scale(0.97);
+    }
+
+    .btn-shake:disabled {
+      opacity: 0.36;
+      filter: grayscale(0.55);
+      cursor: not-allowed;
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.6) !important;
+    }
+
+    .btn-shake-1 {
+      background: linear-gradient(180deg, #6ee7b7 0%, #10b981 58%, #047857 100%);
+      color: #022c22;
+      box-shadow: 0 6px 0 #064e3b, 0 10px 20px rgba(16, 185, 129, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.6);
+    }
+
+    .btn-shake-2 {
+      background: linear-gradient(180deg, #fde68a 0%, #f59e0b 58%, #b45309 100%);
+      color: #291006;
+      box-shadow: 0 6px 0 #78350f, 0 10px 20px rgba(245, 158, 11, 0.38), inset 0 2px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .btn-shake-3 {
+      background: linear-gradient(180deg, #ff758f 0%, #e11d48 58%, #9f1239 100%);
+      color: #fff7fa;
+      box-shadow: 0 6px 0 #4c0519, 0 10px 20px rgba(225, 29, 72, 0.42), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    /* Tactical Card Buttons */
+    .btn-card {
+      pointer-events: auto;
+      height: 40px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, rgba(64, 28, 92, 0.94), rgba(30, 12, 46, 0.96));
+      border: 2px solid rgba(253, 230, 138, 0.72);
+      color: #fef3c7;
+      box-shadow: 0 4px 0 rgba(10, 3, 18, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 900;
+      transition: transform 0.06s ease, opacity 0.15s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-card:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(10, 3, 18, 0.92);
+    }
+    .btn-card:disabled {
+      opacity: 0.3;
+      filter: grayscale(0.8);
+      cursor: not-allowed;
+    }
+
+    /* General Buttons */
+    .btn-gold {
+      background: linear-gradient(180deg, #ffe79e 0%, #f59e0b 55%, #d97706 100%);
+      color: #261018;
+      border: 2.5px solid #fffbeb;
+      box-shadow: 0 6px 0 #7c2d12, 0 12px 24px rgba(245, 158, 11, 0.4);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      cursor: pointer;
+    }
+    .btn-gold:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #7c2d12;
+    }
+
+    .btn-rose {
+      background: linear-gradient(180deg, #ff758f 0%, #e11d48 100%);
+      color: #fff;
+      border: 2px solid #ffe4e6;
+      box-shadow: 0 5px 0 #881337;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      cursor: pointer;
+    }
+    .btn-rose:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #881337;
+    }
+
+    .btn-purple {
+      background: linear-gradient(180deg, #c084fc 0%, #7e22ce 100%);
+      color: #fff;
+      border: 2px solid #f3e8ff;
+      box-shadow: 0 5px 0 #3b0764;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      cursor: pointer;
+    }
+    .btn-purple:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #3b0764;
+    }
+
+    .btn-dark {
+      background: rgba(24, 10, 38, 0.92);
+      color: #fff2e2;
+      border: 2px solid rgba(253, 230, 138, 0.65);
+      box-shadow: 0 4px 0 rgba(9, 3, 16, 0.92);
+      cursor: pointer;
+    }
+    .btn-dark:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(9, 3, 16, 0.92);
+    }
+
+    /* Selectors */
+    .seg-track {
+      background: rgba(12, 4, 22, 0.85);
+      border: 2px solid rgba(253, 230, 138, 0.35);
+    }
+    .seg-btn {
+      color: rgba(255, 240, 220, 0.68);
+      transition: all 0.14s ease;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: linear-gradient(180deg, #fde68a, #f59e0b);
+      color: #2b0f18;
+      box-shadow: 0 2px 0 #78350f;
+    }
+    .seg-btn.active[data-diff="normal"] {
+      background: linear-gradient(180deg, #6ee7b7, #059669);
+      color: #022c22;
+      box-shadow: 0 2px 0 #064e3b;
+    }
+    .seg-btn.active[data-diff="hard"] {
+      background: linear-gradient(180deg, #ff758f, #e11d48);
+      color: #fff;
+      box-shadow: 0 2px 0 #881337;
+    }
+    .seg-btn.active[data-diff="extreme"] {
+      background: linear-gradient(180deg, #c084fc, #7e22ce);
+      color: #fff;
+      box-shadow: 0 2px 0 #3b0764;
+    }
+
+    /* Player chip active turn glow */
+    .turn-chip {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+    .turn-chip.is-current {
+      transform: scale(1.1);
+      border-color: #fde047 !important;
+      box-shadow: 0 0 14px rgba(253, 224, 71, 0.75);
+      opacity: 1 !important;
+    }
+
+    /* Overlay scroll container */
+    .overlay-wrap {
+      padding: max(0.85rem, env(safe-area-inset-top)) 0.85rem max(1rem, env(safe-area-inset-bottom));
+      overflow-y: auto;
+    }
+    html.in-embed .overlay-wrap {
+      padding-bottom: max(5.2rem, calc(4rem + env(safe-area-inset-bottom)));
+    }
+
+    .title-stroke {
+      text-shadow:
+        0 4px 0 #1b0628,
+        -2px -2px 0 #1b0628,
+        2px -2px 0 #1b0628,
+        -2px 2px 0 #1b0628,
+        2px 2px 0 #1b0628;
+    }
+
+    #toast {
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #toast.hide {
+      opacity: 0;
+      transform: translate(-50%, -10px) scale(0.95);
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    /* Player name input inside setup */
+    .name-input {
+      background: rgba(10, 3, 18, 0.72);
+      border: 1.5px solid rgba(253, 230, 138, 0.35);
+      color: #fff8ee;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .name-input:focus {
+      border-color: #fde047;
+    }
+
+    @keyframes pulseBanner {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+    .banner-pulse {
+      animation: pulseBanner 0.9s ease-in-out infinite;
+    }
+  </style>
+
+  <script>
+    // Detect Gemini preview / iframe embed to lift bottom controls safely above the floating Gemini button
+    try {
+      const h = location.hostname || '';
+      const isEmbed = window.self !== window.top || location.protocol !== 'https:' || /usercontent\.goog|googleusercontent|gemini\.google\.com/i.test(h);
+      if (isEmbed) document.documentElement.classList.add('in-embed');
+    } catch (_) {
+      document.documentElement.classList.add('in-embed');
+    }
+  </script>
+</head>
+<body>
+  <div id="game-wrap">
+    <!-- Main Fullscreen Canvas -->
+    <canvas id="game-canvas" aria-label="限界！シャンパン・ロシアンルーレット ゲーム画面"></canvas>
+
+    <!-- White explosion flash overlay -->
+    <div id="flash-layer" class="pointer-events-none fixed inset-0 z-25 bg-white opacity-0 transition-opacity duration-300"></div>
+
+    <!-- Top HUD -->
+    <header id="hud" class="hidden absolute top-0 left-0 right-0 z-10 pointer-events-none px-2.5 sm:px-4" style="padding-top: max(0.5rem, env(safe-area-inset-top));">
+      <div class="max-w-[540px] mx-auto flex flex-col gap-1.5">
+        <div class="flex items-center justify-between gap-1.5">
+          <!-- Total Shakes Counter -->
+          <div class="vip-pill rounded-2xl px-3 py-1 flex items-center gap-1.5">
+            <span class="text-base">🍾</span>
+            <div class="leading-tight">
+              <div class="text-[9px] font-extrabold text-amber-200/75">累計</div>
+              <div class="text-sm sm:text-base font-black text-amber-300 tabular-nums"><span id="hud-total">0</span>回</div>
+            </div>
+          </div>
+
+          <!-- Current Turn Banner -->
+          <div id="hud-turn-box" class="banner-pulse vip-pill rounded-2xl px-4 py-1 text-center flex-1 max-w-[230px]">
+            <div id="hud-turn-sub" class="text-[9px] font-black tracking-wider text-rose-200 leading-tight">YOUR TURN ▶</div>
+            <div id="hud-turn-name" class="text-sm sm:text-base font-black text-white truncate leading-tight">🍷 プレイヤー1の番</div>
+          </div>
+
+          <!-- Sound & Setup Buttons -->
+          <div class="flex items-center gap-1">
+            <button id="btn-sound" type="button" aria-label="サウンド切替" class="pointer-events-auto btn-dark rounded-2xl w-10 h-10 flex items-center justify-center text-base">
+              <span id="sound-icon">🔊</span>
+            </button>
+            <button id="btn-home" type="button" aria-label="設定へ戻る" class="pointer-events-auto btn-dark rounded-2xl w-10 h-10 flex items-center justify-center text-sm font-black">
+              ⚙
+            </button>
+          </div>
+        </div>
+
+        <!-- Turn Order Strip -->
+        <div id="turn-strip" class="flex items-center justify-center gap-1.5 flex-wrap px-1"></div>
+
+        <!-- Forced Minimum Warning (when pushed in 2P mode) -->
+        <div id="force-banner" class="hidden self-center vip-pill border-rose-400 bg-rose-950/95 rounded-full px-3.5 py-0.5 text-[11px] font-black text-rose-200">
+          😈 押し付け中！2回以上振れ！
+        </div>
+      </div>
+    </header>
+
+    <!-- Toast -->
+    <div id="toast" class="hide absolute left-1/2 z-40 vip-pill border-amber-200 rounded-full px-4 py-1.5 text-xs sm:text-sm font-black text-amber-100 whitespace-nowrap" style="top: max(1rem, env(safe-area-inset-top));">
+      コピーしました！
+    </div>
+
+    <!-- Bottom Tactical Cards & Shake Buttons -->
+    <div id="action-dock" class="hidden">
+      <!-- Tactical Cards (1 use each per player per match) -->
+      <div class="w-full max-w-[360px] grid grid-cols-3 gap-1.5">
+        <button id="card-skip" type="button" class="btn-card">
+          <span>🥂</span><span id="card-skip-label">スキップ</span>
+        </button>
+        <button id="card-reverse" type="button" class="btn-card">
+          <span id="card-rev-icon">🔄</span><span id="card-rev-label">逆転</span>
+        </button>
+        <button id="card-cool" type="button" class="btn-card">
+          <span>❄️</span><span id="card-cool-label">冷やす</span>
+        </button>
+      </div>
+
+      <!-- Shake Count Selector -->
+      <div class="w-full max-w-[360px] grid grid-cols-3 gap-2">
+        <button id="btn-s1" type="button" class="btn-shake btn-shake-1">
+          <span class="text-xl font-black leading-none">1回</span>
+          <span class="text-[10px] font-extrabold opacity-85 mt-1">そ〜っと…</span>
+        </button>
+        <button id="btn-s2" type="button" class="btn-shake btn-shake-2">
+          <span class="text-xl font-black leading-none">2回</span>
+          <span class="text-[10px] font-extrabold opacity-85 mt-1">シャカシャカ</span>
+        </button>
+        <button id="btn-s3" type="button" class="btn-shake btn-shake-3">
+          <span class="text-xl font-black leading-none">3回</span>
+          <span class="text-[10px] font-extrabold opacity-90 mt-1">漢気フル!!🔥</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Start / Setup Overlay -->
+    <div id="start-overlay" class="overlay-wrap absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/50">
+      <div class="w-full max-w-[364px] vip-card rounded-[32px] p-4 sm:p-5 text-center">
+        <div class="font-lounge italic text-xs tracking-[0.22em] text-amber-300/90 mb-0.5">
+          PARTY — CHAMPAGNE ROULETTE
+        </div>
+        <h1 class="title-stroke text-[28px] sm:text-[32px] font-black leading-tight text-amber-200 mb-1">
+          限界！シャンパン<br /><span class="text-white">ロシアンルーレット</span>
+        </h1>
+        <p class="text-[11px] sm:text-xs font-bold text-rose-100/90 mt-1 mb-3">
+          順番に<b class="text-amber-300">1〜3回</b>シャカシャカ振れ！<br />
+          <span class="text-rose-300 font-black">ポンッ！！と泡まみれになった人の負け🍾💥</span>
+        </p>
+
+        <!-- Player Count Selector -->
+        <div class="text-left text-[10px] font-black text-amber-200/85 mb-1 pl-1">👥 参加人数</div>
+        <div class="seg-track grid grid-cols-5 gap-1 p-1 rounded-2xl mb-2">
+          <button type="button" class="seg-btn count-btn rounded-xl py-1 text-xs font-black" data-count="2">2人</button>
+          <button type="button" class="seg-btn count-btn active rounded-xl py-1 text-xs font-black" data-count="3">3人</button>
+          <button type="button" class="seg-btn count-btn rounded-xl py-1 text-xs font-black" data-count="4">4人</button>
+          <button type="button" class="seg-btn count-btn rounded-xl py-1 text-xs font-black" data-count="5">5人</button>
+          <button type="button" class="seg-btn count-btn rounded-xl py-1 text-xs font-black" data-count="6">6人</button>
+        </div>
+
+        <!-- Solo vs CPU Toggle -->
+        <label class="flex items-center justify-between bg-black/35 border border-amber-200/30 rounded-2xl px-3 py-2 mb-2.5 cursor-pointer">
+          <span class="text-xs font-black text-amber-100">🤖 1人で遊ぶ（他はCPU）</span>
+          <input id="toggle-cpu" type="checkbox" class="w-5 h-5 accent-amber-400 cursor-pointer" />
+        </label>
+
+        <!-- Editable Player Names Grid -->
+        <div id="name-grid" class="grid grid-cols-2 gap-1.5 mb-2.5 max-h-[118px] overflow-y-auto pr-0.5"></div>
+
+        <!-- Difficulty / Bottle Type -->
+        <div class="seg-track grid grid-cols-3 gap-1 p-1 rounded-2xl mb-1">
+          <button type="button" class="seg-btn diff-btn rounded-xl py-1 text-xs font-black" data-diff="normal">ほろ酔い</button>
+          <button type="button" class="seg-btn diff-btn active rounded-xl py-1 text-xs font-black" data-diff="hard">泥酔 🔥</button>
+          <button type="button" class="seg-btn diff-btn rounded-xl py-1 text-xs font-black" data-diff="extreme">ドンペリ 💀</button>
+        </div>
+        <div id="diff-desc" class="text-[10px] sm:text-[11px] font-extrabold text-rose-200 mb-3 min-h-[15px]">
+          フェイント「プシュッ…！」あり・スリル満点！
+        </div>
+
+        <button id="btn-start" type="button" class="btn-gold w-full rounded-full py-3 text-base sm:text-lg font-black tracking-wider">
+          ボトルを開ける準備！ 🍾✨
+        </button>
+      </div>
+    </div>
+
+    <!-- Game Over / Result Overlay -->
+    <div id="gameover-overlay" class="hidden overlay-wrap absolute inset-0 z-30 flex flex-col items-center justify-center bg-black/62 backdrop-blur-[3px]">
+      <div class="w-full max-w-[354px] vip-card rounded-[32px] p-5 text-center">
+        <div class="inline-block px-3 py-0.5 rounded-full bg-rose-500/30 border border-rose-300/75 text-[11px] font-black text-rose-200 mb-1">
+          🍾 ポンッ！！大爆発！！
+        </div>
+        <div id="go-loser-avatar" class="text-5xl my-1">🍷</div>
+        <h2 id="go-loser-name" class="title-stroke text-2xl sm:text-[28px] font-black text-amber-300 leading-tight mb-0.5">
+          プレイヤー1
+        </h2>
+        <p class="text-xs font-extrabold text-rose-200 mb-3">
+          泡まみれになってしまった…！！💦
+        </p>
+
+        <!-- Stats -->
+        <div class="bg-black/45 border border-amber-200/25 rounded-2xl p-3 mb-3 space-y-2 text-xs">
+          <div class="grid grid-cols-2 gap-2 text-center">
+            <div class="bg-white/5 rounded-xl py-1.5">
+              <div class="text-[10px] font-bold text-amber-100/70">爆発した回数</div>
+              <div class="text-base font-black text-amber-300 tabular-nums"><span id="go-total">14</span>回目</div>
+            </div>
+            <div class="bg-white/5 rounded-xl py-1.5">
+              <div class="text-[10px] font-bold text-amber-100/70">フェイント発生</div>
+              <div class="text-base font-black text-cyan-300 tabular-nums"><span id="go-feints">2</span>回</div>
+            </div>
+          </div>
+          <div class="pt-1.5 border-t border-amber-200/15 flex items-center justify-between px-1">
+            <span class="text-[11px] font-bold text-amber-100/80">👑 勇敢賞（最多振り）</span>
+            <span id="go-mvp" class="text-xs font-black text-emerald-300 truncate max-w-[165px]">プレイヤー2（6回）</span>
+          </div>
+        </div>
+
+        <!-- Optional Party Dare / Punishment Roulette -->
+        <div id="dare-box" class="hidden bg-purple-950/80 border-2 border-purple-300/70 rounded-2xl px-3.5 py-2.5 mb-3">
+          <div class="text-[10px] font-black text-purple-200 mb-0.5">🎲 本日のお題</div>
+          <div id="dare-text" class="text-xs sm:text-sm font-black text-white leading-snug"></div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <button id="btn-dare" type="button" class="btn-purple w-full rounded-full py-2.5 text-xs sm:text-sm font-black">
+            🎲 罰ゲーム・お題を引く（任意）
+          </button>
+          <button id="btn-retry" type="button" class="btn-gold w-full rounded-full py-3 text-base sm:text-lg font-black">
+            もう1本あける！ 🍾✨
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-share" type="button" class="btn-rose rounded-full py-2 text-xs font-black">
+              結果をコピー 📤
+            </button>
+            <button id="btn-back-setup" type="button" class="btn-dark rounded-full py-2 text-xs font-black">
+              人数・名前変更 ⚙
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+         1. CONSTANTS, PRESETS & PARTY DARES
+      ===================================================================== */
+      const OUTLINE = '#13051e';
+      const STORAGE_NAMES_KEY = 'champagne_roulette_names_v1';
+
+      const PLAYER_THEMES = [
+        { emoji: '🍷', color: '#fb7185', bg: 'rgba(225, 29, 72, 0.35)' },
+        { emoji: '🥂', color: '#fde047', bg: 'rgba(202, 138, 4, 0.35)' },
+        { emoji: '🍸', color: '#38bdf8', bg: 'rgba(2, 132, 199, 0.35)' },
+        { emoji: '🍈', color: '#4ade80', bg: 'rgba(22, 163, 74, 0.35)' },
+        { emoji: '🍇', color: '#c084fc', bg: 'rgba(126, 34, 206, 0.35)' },
+        { emoji: '🍑', color: '#fb923c', bg: 'rgba(234, 88, 12, 0.35)' }
+      ];
+
+      const CPU_NAMES = ['ケンジ', 'ミカ', 'タクヤ', 'ユイ', 'ハルト'];
+
+      const DIFFICULTIES = {
+        normal: {
+          id: 'normal',
+          label: 'ほろ酔い',
+          emoji: '🥂',
+          baseMin: 8,
+          baseMax: 15,
+          perPlayer: 2.2,
+          feintChance: 0.28,
+          hideHint: false,
+          bottleColor1: '#166534',
+          bottleColor2: '#052e16',
+          labelColor: '#fef3c7',
+          labelTitle: 'CUVÉE',
+          desc: 'コルクの膨らみがわかりやすい・みんなで楽しく！'
+        },
+        hard: {
+          id: 'hard',
+          label: '泥酔',
+          emoji: '🔥',
+          baseMin: 5,
+          baseMax: 14,
+          perPlayer: 1.9,
+          feintChance: 0.45,
+          hideHint: false,
+          bottleColor1: '#14532d',
+          bottleColor2: '#022c22',
+          labelColor: '#fde68a',
+          labelTitle: 'ROYALE',
+          desc: 'フェイント「プシュッ…！」あり・スリル満点！'
+        },
+        extreme: {
+          id: 'extreme',
+          label: 'ドンペリ',
+          emoji: '💀',
+          baseMin: 3,
+          baseMax: 12,
+          perPlayer: 1.6,
+          feintChance: 0.62,
+          hideHint: true,
+          bottleColor1: '#1c1917',
+          bottleColor2: '#09090b',
+          labelColor: '#facc15',
+          labelTitle: 'DOM VIP',
+          desc: '黒ボトル・ギリギリまでポーカーフェイス＆鬼フェイント！'
+        }
+      };
+
+      // Safe, hilarious, cafe/party-friendly dares
+      const DARES = [
+        '次のドリンクをみんなに全力で「乾杯の音頭」する🥂',
+        '3分間、語尾に「〜ぴょん」か「〜ですわ」を付ける🐰',
+        '最近あったちょっと恥ずかしい失敗談を1つ告白😳',
+        '右隣の人の「いいところ」を3つガチで褒める✨',
+        'スマホのカメラロールの「5枚前の写真」の説明をする📱',
+        '一番自信のあるモノマネ（または動物の鳴き声）を披露🦁',
+        '10秒間、全力の「キメ顔」で静止する😎',
+        '次のゲームが終わるまで全員に超ていねいな敬語を使う🙇',
+        '好きな曲のサビを1フレーズだけアカペラで歌う🎤',
+        '「実は私…」で始まるプチ秘密を1つ言う🤫',
+        '次のドリンク・お菓子をジャンケンで勝った1人に1口あげる🍰',
+        '左隣の人と5秒間ガチで目を合わせる（笑ったらやり直し）👀',
+        '全力の「おいしい！！」CM風リアクションをする📺',
+        '今週いちばん笑ったことを30秒でトークする🗣️',
+        'ラッキー！今回は「全員から拍手されるだけ」で許される👏'
+      ];
+
+      /* =====================================================================
+         2. SOUND ENGINE (Tone.js procedural shake, fizz, heartbeat & POP!)
+      ===================================================================== */
+      class PartySound {
+        constructor() {
+          this.enabled = true;
+          this.ready = false;
+          this.inited = false;
+        }
+
+        init() {
+          if (this.inited) {
+            try {
+              if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+                Tone.context.resume();
+              }
+            } catch (_) {}
+            return;
+          }
+          this.inited = true;
+          if (typeof Tone === 'undefined') return;
+          try {
+            Tone.start();
+            // Heartbeat / cork pop membrane
+            this.mem = new Tone.MembraneSynth({
+              pitchDecay: 0.04,
+              octaves: 4,
+              envelope: { attack: 0.002, decay: 0.22, sustain: 0, release: 0.12 }
+            }).toDestination();
+            this.mem.volume.value = -6;
+
+            // Dedicated ultra-crisp cork POP oscillator
+            this.popMem = new Tone.MembraneSynth({
+              pitchDecay: 0.025,
+              octaves: 5.5,
+              envelope: { attack: 0.001, decay: 0.16, sustain: 0, release: 0.08 }
+            }).toDestination();
+            this.popMem.volume.value = -1;
+
+            // Filtered noise for shake slosh, hiss feint, and giant foam spray
+            this.noiseFilter = new Tone.Filter(1800, 'bandpass').toDestination();
+            this.noise = new Tone.NoiseSynth({
+              noise: { type: 'white' },
+              envelope: { attack: 0.004, decay: 0.16, sustain: 0.02, release: 0.1 }
+            }).connect(this.noiseFilter);
+            this.noise.volume.value = -9;
+
+            // Long fizz spray
+            this.fizzFilter = new Tone.Filter(2400, 'highpass').toDestination();
+            this.fizz = new Tone.NoiseSynth({
+              noise: { type: 'pink' },
+              envelope: { attack: 0.01, decay: 1.6, sustain: 0.1, release: 0.8 }
+            }).connect(this.fizzFilter);
+            this.fizz.volume.value = -6;
+
+            // Poly synth for cards, safe chime & loser tune
+            this.poly = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'triangle' },
+              envelope: { attack: 0.006, decay: 0.18, sustain: 0.05, release: 0.28 }
+            }).toDestination();
+            this.poly.volume.value = -9;
+
+            this.ready = true;
+          } catch (_) {
+            this.ready = false;
+          }
+        }
+
+        toggle() {
+          this.enabled = !this.enabled;
+          if (this.enabled) this.init();
+          return this.enabled;
+        }
+
+        playShake(ratio) {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.noiseFilter.frequency.setValueAtTime(900 + ratio * 1500, t);
+            this.noiseFilter.frequency.exponentialRampToValueAtTime(2200 + ratio * 1600, t + 0.12);
+            this.noise.triggerAttackRelease('16n', t);
+            this.mem.triggerAttackRelease(ratio > 0.7 ? 'C3' : 'G2', '32n', t);
+          } catch (_) {}
+        }
+
+        playHiss() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.noiseFilter.frequency.setValueAtTime(4200, t);
+            this.noise.triggerAttackRelease('8n', t);
+          } catch (_) {}
+        }
+
+        playHeartbeat(intensity) {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.mem.volume.value = -16 + intensity * 10;
+            this.mem.triggerAttackRelease('D1', '32n', t);
+            this.mem.triggerAttackRelease('C1', '32n', t + 0.14);
+          } catch (_) {}
+        }
+
+        playPop() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.popMem.triggerAttackRelease('A4', '16n', t);
+            this.fizz.triggerAttackRelease(1.8, t + 0.02);
+            // Comical party fanfare + wah
+            ['C5', 'G5', 'C6'].forEach((n, i) => {
+              this.poly.triggerAttackRelease(n, '8n', t + 0.08 + i * 0.06);
+            });
+            ['Eb4', 'D4', 'Db4', 'C4'].forEach((n, i) => {
+              this.poly.triggerAttackRelease(n, i === 3 ? '4n' : '8n', t + 0.55 + i * 0.14);
+            });
+          } catch (_) {}
+        }
+
+        playSafe() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.poly.triggerAttackRelease('G5', '32n', t);
+            this.poly.triggerAttackRelease('B5', '16n', t + 0.05);
+          } catch (_) {}
+        }
+
+        playCard(type) {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            if (type === 'skip') {
+              this.poly.triggerAttackRelease(['E6', 'A6'], '16n', t);
+            } else if (type === 'reverse') {
+              this.poly.triggerAttackRelease('G5', '32n', t);
+              this.poly.triggerAttackRelease('D5', '32n', t + 0.05);
+              this.poly.triggerAttackRelease('G5', '16n', t + 0.1);
+            } else {
+              ['C6', 'E6', 'G6'].forEach((n, i) => this.poly.triggerAttackRelease(n, '32n', t + i * 0.04));
+            }
+          } catch (_) {}
+        }
+      }
+
+      const sfx = new PartySound();
+
+      /* =====================================================================
+         3. DOM & CANVAS REFERENCES
+      ===================================================================== */
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+      const flashLayer = document.getElementById('flash-layer');
+
+      const hudEl = document.getElementById('hud');
+      const hudTotalEl = document.getElementById('hud-total');
+      const hudTurnBoxEl = document.getElementById('hud-turn-box');
+      const hudTurnSubEl = document.getElementById('hud-turn-sub');
+      const hudTurnNameEl = document.getElementById('hud-turn-name');
+      const turnStripEl = document.getElementById('turn-strip');
+      const forceBannerEl = document.getElementById('force-banner');
+      const btnSound = document.getElementById('btn-sound');
+      const soundIconEl = document.getElementById('sound-icon');
+      const btnHome = document.getElementById('btn-home');
+      const toastEl = document.getElementById('toast');
+
+      const actionDockEl = document.getElementById('action-dock');
+      const cardSkipBtn = document.getElementById('card-skip');
+      const cardRevBtn = document.getElementById('card-reverse');
+      const cardRevIcon = document.getElementById('card-rev-icon');
+      const cardRevLabel = document.getElementById('card-rev-label');
+      const cardCoolBtn = document.getElementById('card-cool');
+      const btnS1 = document.getElementById('btn-s1');
+      const btnS2 = document.getElementById('btn-s2');
+      const btnS3 = document.getElementById('btn-s3');
+
+      const startOverlay = document.getElementById('start-overlay');
+      const gameoverOverlay = document.getElementById('gameover-overlay');
+      const countButtons = document.querySelectorAll('.count-btn[data-count]');
+      const diffButtons = document.querySelectorAll('.diff-btn[data-diff]');
+      const toggleCpuEl = document.getElementById('toggle-cpu');
+      const nameGridEl = document.getElementById('name-grid');
+      const diffDescEl = document.getElementById('diff-desc');
+      const btnStart = document.getElementById('btn-start');
+
+      const goLoserAvatarEl = document.getElementById('go-loser-avatar');
+      const goLoserNameEl = document.getElementById('go-loser-name');
+      const goTotalEl = document.getElementById('go-total');
+      const goFeintsEl = document.getElementById('go-feints');
+      const goMvpEl = document.getElementById('go-mvp');
+      const dareBoxEl = document.getElementById('dare-box');
+      const dareTextEl = document.getElementById('dare-text');
+      const btnDare = document.getElementById('btn-dare');
+      const btnRetry = document.getElementById('btn-retry');
+      const btnShare = document.getElementById('btn-share');
+      const btnBackSetup = document.getElementById('btn-back-setup');
+
+      let viewW = window.innerWidth;
+      let viewH = window.innerHeight;
+      let toastTimer = null;
+
+      /* =====================================================================
+         4. GAME STATE
+      ===================================================================== */
+      const state = {
+        phase: 'start', // 'start' | 'playing' | 'exploding' | 'gameover'
+        turnState: 'choose', // 'choose' | 'shaking' | 'suspense' | 'cpu_think' | 'next'
+        diffId: 'hard',
+        playerCount: 3,
+        soloCpu: false,
+        savedNames: ['プレイヤー1', 'プレイヤー2', 'プレイヤー3', 'プレイヤー4', 'プレイヤー5', 'プレイヤー6'],
+        time: 0,
+
+        // Active match players
+        players: [],
+        currentIdx: 0,
+        direction: 1, // 1 = forward, -1 = reverse
+        forceMinShakes: 1, // Set to 2 when pushed in 2P mode!
+        usedCardThisTurn: false,
+        loserIdx: -1,
+        currentDare: '',
+
+        // Bottle pressure & shake animation
+        limit: 12,
+        pressure: 0,        // Effective pressure (can be lowered by Cool card)
+        totalShakes: 0,     // Total shakes performed in match
+        feintCount: 0,
+        shakesRemaining: 0,
+        shakeAnimT: 0,      // 0..1 for single shake bounce
+        suspenseT: 0,
+        willFeint: false,
+        feintFired: false,
+        cpuThinkT: 0,
+        nextTurnT: 0,
+        explodeT: 0,
+        heartbeatT: 1.0,
+        coolFlash: 0,
+
+        // Visual cork & bottle motion
+        corkPopped: false,
+        corkX: 0,
+        corkY: -124,
+        corkVx: 0,
+        corkVy: 0,
+        corkRot: 0,
+        corkVrot: 0,
+        visualRatio: 0,
+        shakeTime: 0,
+        shakeMag: 0,
+
+        // FX
+        bokeh: [],
+        particles: [],
+        screenFoam: [], // Foam blobs stuck to the camera glass after explosion!
+        popups: []
+      };
+
+      function getDiff() {
+        return DIFFICULTIES[state.diffId] || DIFFICULTIES.hard;
+      }
+
+      /* =====================================================================
+         5. SETUP & STORAGE HELPERS
+      ===================================================================== */
+      function loadNames() {
+        try {
+          const raw = localStorage.getItem(STORAGE_NAMES_KEY);
+          if (raw) {
+            const arr = JSON.parse(raw);
+            if (Array.isArray(arr) && arr.length >= 2) {
+              for (let i = 0; i < 6; i++) {
+                if (typeof arr[i] === 'string' && arr[i].trim()) {
+                  state.savedNames[i] = arr[i].trim().slice(0, 10);
+                }
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
+      function saveNames() {
+        try {
+          localStorage.setItem(STORAGE_NAMES_KEY, JSON.stringify(state.savedNames));
+        } catch (_) {}
+      }
+
+      function renderNameInputs() {
+        nameGridEl.innerHTML = '';
+        for (let i = 0; i < state.playerCount; i++) {
+          const theme = PLAYER_THEMES[i];
+          const isCpu = state.soloCpu && i > 0;
+          const wrap = document.createElement('div');
+          wrap.className = 'flex items-center gap-1 bg-black/30 rounded-xl px-2 py-1 border border-white/10';
+          const icon = document.createElement('span');
+          icon.className = 'text-sm shrink-0';
+          icon.textContent = isCpu ? '🤖' : theme.emoji;
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.maxLength = 10;
+          inp.className = 'name-input w-full min-w-0 rounded-lg px-1.5 py-0.5 text-[11px] font-bold';
+          inp.value = isCpu ? `CPU ${CPU_NAMES[(i - 1) % CPU_NAMES.length]}` : (i === 0 && state.soloCpu && state.savedNames[0] === 'プレイヤー1' ? 'あなた' : state.savedNames[i]);
+          inp.disabled = isCpu;
+          inp.addEventListener('input', () => {
+            if (!isCpu) {
+              state.savedNames[i] = inp.value;
+              saveNames();
+            }
+          });
+          wrap.appendChild(icon);
+          wrap.appendChild(inp);
+          nameGridEl.appendChild(wrap);
+        }
+      }
+
+      function setPlayerCount(n) {
+        state.playerCount = Math.max(2, Math.min(6, n));
+        countButtons.forEach((b) => b.classList.toggle('active', parseInt(b.dataset.count, 10) === state.playerCount));
+        renderNameInputs();
+      }
+
+      function setDifficulty(id) {
+        const diff = DIFFICULTIES[id] || DIFFICULTIES.hard;
+        state.diffId = diff.id;
+        diffButtons.forEach((b) => b.classList.toggle('active', b.dataset.diff === diff.id));
+        diffDescEl.textContent = diff.desc;
+      }
+
+      function showToast(msg, dur = 2000) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hide');
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+          toastEl.classList.add('hide');
+        }, dur);
+      }
+
+      function initBokeh() {
+        state.bokeh = [];
+        const colors = ['#fde68a', '#ff8fab', '#c084fc', '#fbbf24', '#38bdf8'];
+        for (let i = 0; i < 16; i++) {
+          state.bokeh.push({
+            u: Math.random(),
+            v: Math.random(),
+            r: 22 + Math.random() * 58,
+            color: colors[i % colors.length],
+            alpha: 0.06 + Math.random() * 0.1,
+            phase: Math.random() * Math.PI * 2,
+            spd: 0.4 + Math.random() * 0.7
+          });
+        }
+      }
+
+      function triggerShake(mag, dur) {
+        state.shakeMag = Math.max(state.shakeMag, mag);
+        state.shakeTime = Math.max(state.shakeTime, dur);
+      }
+
+      function spawnParticles(x, y, color, count = 12, speed = 260, grav = 720, rMin = 2.5, rMax = 6) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const s = speed * (0.25 + Math.random() * 0.85);
+          state.particles.push({
+            x, y,
+            vx: Math.cos(a) * s,
+            vy: Math.sin(a) * s - 110,
+            r: rMin + Math.random() * (rMax - rMin),
+            color,
+            grav,
+            life: 0.5 + Math.random() * 0.65,
+            maxLife: 1.15
+          });
+        }
+      }
+
+      function spawnFountain() {
+        for (let i = 0; i < 6; i++) {
+          const spread = (Math.random() - 0.5) * 280;
+          state.particles.push({
+            x: (Math.random() - 0.5) * 14,
+            y: -124,
+            vx: spread,
+            vy: -(480 + Math.random() * 440),
+            r: 5 + Math.random() * 9,
+            color: i % 3 === 0 ? '#fef08a' : '#ffffff',
+            grav: 920,
+            life: 0.8 + Math.random() * 0.7,
+            maxLife: 1.5
+          });
+        }
+      }
+
+      function spawnPopup(x, y, text, color = '#fde047', life = 1.0, size = 20) {
+        state.popups.push({ x, y, text, color, life, maxLife: life, size });
+      }
+
+      /* =====================================================================
+         6. GAME FLOW & TURN MANAGEMENT
+      ===================================================================== */
+      function startGame() {
+        const diff = getDiff();
+        const inputs = nameGridEl.querySelectorAll('input');
+
+        state.players = [];
+        for (let i = 0; i < state.playerCount; i++) {
+          const theme = PLAYER_THEMES[i];
+          const isCpu = state.soloCpu && i > 0;
+          const rawName = inputs[i] ? inputs[i].value.trim() : '';
+          const fallback = isCpu ? `CPU ${CPU_NAMES[(i - 1) % CPU_NAMES.length]}` : (i === 0 && state.soloCpu ? 'あなた' : `プレイヤー${i + 1}`);
+          state.players.push({
+            name: rawName || fallback,
+            emoji: isCpu ? '🤖' : theme.emoji,
+            color: theme.color,
+            bg: theme.bg,
+            isCpu,
+            shakes: 0,
+            cards: { skip: true, reverse: true, cool: true }
+          });
+        }
+
+        state.phase = 'playing';
+        state.currentIdx = Math.floor(Math.random() * state.players.length);
+        // If playing solo vs CPU, always start with the human player for crisp instant play!
+        if (state.soloCpu) state.currentIdx = 0;
+        state.direction = 1;
+        state.forceMinShakes = 1;
+        state.usedCardThisTurn = false;
+        state.loserIdx = -1;
+        state.currentDare = '';
+
+        // Randomized secret explosion threshold!
+        const minLim = Math.round(diff.baseMin + (state.playerCount - 2) * diff.perPlayer * 0.7);
+        const maxLim = Math.round(diff.baseMax + (state.playerCount - 2) * diff.perPlayer);
+        state.limit = minLim + Math.floor(Math.random() * (maxLim - minLim + 1));
+        state.pressure = 0;
+        state.totalShakes = 0;
+        state.feintCount = 0;
+        state.visualRatio = 0;
+        state.coolFlash = 0;
+        state.heartbeatT = 1.1;
+
+        state.corkPopped = false;
+        state.corkX = 0;
+        state.corkY = -124;
+        state.corkVx = 0;
+        state.corkVy = 0;
+        state.corkRot = 0;
+        state.corkVrot = 0;
+
+        state.particles = [];
+        state.screenFoam = [];
+        state.popups = [];
+        flashLayer.style.opacity = '0';
+
+        // Label adjustment for 2-player Reverse -> Push!
+        if (state.playerCount === 2) {
+          cardRevIcon.textContent = '😈';
+          cardRevLabel.textContent = '最低2回';
+        } else {
+          cardRevIcon.textContent = '🔄';
+          cardRevLabel.textContent = '逆転';
+        }
+
+        startOverlay.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+        hudEl.classList.remove('hidden');
+        actionDockEl.classList.remove('hidden');
+
+        beginTurn();
+      }
+
+      function renderTurnStrip() {
+        turnStripEl.innerHTML = '';
+        const arrow = state.direction === 1 ? '›' : '‹';
+        state.players.forEach((pl, idx) => {
+          const chip = document.createElement('div');
+          chip.className = `turn-chip flex items-center gap-1 px-2 py-0.5 rounded-full border border-white/25 text-[10px] font-black text-white opacity-60 ${idx === state.currentIdx ? 'is-current' : ''}`;
+          chip.style.background = pl.bg;
+          chip.textContent = `${pl.emoji} ${pl.name.slice(0, 5)}`;
+          turnStripEl.appendChild(chip);
+
+          if (idx < state.players.length - 1) {
+            const sep = document.createElement('span');
+            sep.className = 'text-[11px] font-black text-amber-200/60';
+            sep.textContent = arrow;
+            turnStripEl.appendChild(sep);
+          }
+        });
+      }
+
+      function updateControls() {
+        const pl = state.players[state.currentIdx];
+        const canAct = state.phase === 'playing' && state.turnState === 'choose' && !pl.isCpu;
+
+        btnS1.disabled = !canAct || state.forceMinShakes > 1;
+        btnS2.disabled = !canAct;
+        btnS3.disabled = !canAct;
+
+        const canCard = canAct && !state.usedCardThisTurn;
+        cardSkipBtn.disabled = !canCard || !pl.cards.skip;
+        cardRevBtn.disabled = !canCard || !pl.cards.reverse;
+        cardCoolBtn.disabled = !canCard || !pl.cards.cool || state.pressure <= 0;
+
+        forceBannerEl.classList.toggle('hidden', state.forceMinShakes <= 1);
+      }
+
+      function beginTurn() {
+        const pl = state.players[state.currentIdx];
+        state.usedCardThisTurn = false;
+        hudTotalEl.textContent = String(state.totalShakes);
+        hudTurnBoxEl.style.borderColor = pl.color;
+        hudTurnSubEl.textContent = pl.isCpu
+          ? '🤖 CPU 思考中…'
+          : (state.direction === 1 ? 'YOUR TURN ▶' : '◀ REVERSE TURN');
+        hudTurnNameEl.textContent = `${pl.emoji} ${pl.name} の番！`;
+
+        renderTurnStrip();
+
+        if (pl.isCpu) {
+          state.turnState = 'cpu_think';
+          state.cpuThinkT = 0.65 + Math.random() * 0.45;
+        } else {
+          state.turnState = 'choose';
+        }
+        updateControls();
+      }
+
+      function advanceTurn() {
+        const n = state.players.length;
+        state.currentIdx = (state.currentIdx + state.direction + n) % n;
+        beginTurn();
+      }
+
+      function chooseShake(count) {
+        if (state.phase !== 'playing') return;
+        const pl = state.players[state.currentIdx];
+        if (!pl.isCpu && state.turnState !== 'choose') return;
+        if (count < state.forceMinShakes) return;
+
+        state.forceMinShakes = 1;
+        state.turnState = 'shaking';
+        state.shakesRemaining = count;
+        state.shakeAnimT = 0;
+        state.willFeint = false;
+        state.feintFired = false;
+        updateControls();
+      }
+
+      function useCard(type) {
+        if (state.phase !== 'playing') return;
+        const pl = state.players[state.currentIdx];
+        if (!pl.isCpu && (state.turnState !== 'choose' || state.usedCardThisTurn)) return;
+        if (!pl.cards[type]) return;
+
+        pl.cards[type] = false;
+        state.usedCardThisTurn = true;
+        sfx.playCard(type);
+
+        if (type === 'skip') {
+          state.forceMinShakes = 1;
+          spawnParticles(0, -40, '#fde047', 16, 230, 420);
+          spawnPopup(0, -145, `🥂 ${pl.name} スキップ！`, '#fde047', 1.0, 19);
+          state.turnState = 'next';
+          state.nextTurnT = 0.72;
+          updateControls();
+        } else if (type === 'reverse') {
+          if (state.playerCount === 2) {
+            state.forceMinShakes = 2;
+            spawnParticles(0, -40, '#fb7185', 18, 250, 420);
+            spawnPopup(0, -145, '😈 最低2回を押し付けた！', '#ff8fab', 1.1, 18);
+          } else {
+            state.direction *= -1;
+            state.forceMinShakes = 1;
+            spawnParticles(0, -40, '#38bdf8', 18, 240, 420);
+            spawnPopup(0, -145, '🔄 順番リバース！！', '#bae6fd', 1.0, 19);
+            renderTurnStrip();
+          }
+          state.turnState = 'next';
+          state.nextTurnT = 0.75;
+          updateControls();
+        } else if (type === 'cool') {
+          const drop = 1 + (Math.random() < 0.45 ? 1 : 0);
+          state.pressure = Math.max(0, state.pressure - drop);
+          state.coolFlash = 1.0;
+          spawnParticles(0, -20, '#67e8f9', 20, 220, 320);
+          spawnPopup(0, -145, '❄️ 氷で冷却！シューッ…', '#a5f3fc', 1.0, 18);
+          updateControls();
+          if (pl.isCpu) {
+            state.turnState = 'cpu_think';
+            state.cpuThinkT = 0.55;
+          }
+        }
+      }
+
+      function triggerExplosion() {
+        state.phase = 'exploding';
+        state.explodeT = 0;
+        state.loserIdx = state.currentIdx;
+        state.corkPopped = true;
+        state.corkVx = (Math.random() - 0.5) * 190;
+        state.corkVy = -880;
+        state.corkVrot = (Math.random() < 0.5 ? -1 : 1) * 18;
+        actionDockEl.classList.add('hidden');
+        forceBannerEl.classList.add('hidden');
+
+        // Screen flash & shake
+        flashLayer.style.opacity = '0.9';
+        setTimeout(() => { flashLayer.style.opacity = '0'; }, 90);
+        triggerShake(18, 0.55);
+        sfx.playPop();
+
+        // Giant burst of foam & golden champagne drops
+        spawnParticles(0, -124, '#ffffff', 38, 420, 720, 5, 13);
+        spawnParticles(0, -124, '#fde047', 28, 380, 760, 3, 8);
+        spawnParticles(0, -124, '#ff8fab', 18, 340, 680, 3, 7);
+        spawnPopup(0, -165, 'ポンッ！！💥', '#fde047', 1.6, 36);
+
+        // Foam splats stuck to the front camera screen!
+        for (let i = 0; i < 18; i++) {
+          state.screenFoam.push({
+            x: Math.random() * viewW,
+            y: Math.random() * viewH * 0.78,
+            r: 18 + Math.random() * 44,
+            dripY: 0,
+            dripSpd: 14 + Math.random() * 34,
+            alpha: 0.55 + Math.random() * 0.35
+          });
+        }
+      }
+
+      function showGameOver() {
+        state.phase = 'gameover';
+        hudEl.classList.add('hidden');
+        actionDockEl.classList.add('hidden');
+
+        const loser = state.players[state.loserIdx];
+        goLoserAvatarEl.textContent = loser.emoji;
+        goLoserNameEl.textContent = loser.name;
+        goTotalEl.textContent = String(state.totalShakes);
+        goFeintsEl.textContent = String(state.feintCount);
+
+        // Brave MVP (most total shakes among survivors, or overall)
+        const sorted = [...state.players].sort((a, b) => b.shakes - a.shakes);
+        const mvp = sorted[0];
+        goMvpEl.textContent = `${mvp.emoji} ${mvp.name}（${mvp.shakes}回）`;
+
+        dareBoxEl.classList.add('hidden');
+        state.currentDare = '';
+        btnDare.textContent = '🎲 罰ゲーム・お題を引く（任意）';
+        gameoverOverlay.classList.remove('hidden');
+      }
+
+      /* =====================================================================
+         7. CPU DECISION AI (for Solo Play)
+      ===================================================================== */
+      function runCpuDecision() {
+        const pl = state.players[state.currentIdx];
+        const ratio = state.pressure / Math.max(1, state.limit);
+
+        // Consider using a tactical card when things feel spicy
+        if (!state.usedCardThisTurn && ratio >= 0.62) {
+          if (pl.cards.cool && state.pressure >= 3 && Math.random() < 0.45) {
+            useCard('cool');
+            return;
+          }
+          if (ratio >= 0.76) {
+            if (pl.cards.skip && Math.random() < 0.52) {
+              useCard('skip');
+              return;
+            }
+            if (pl.cards.reverse && Math.random() < 0.48) {
+              useCard('reverse');
+              return;
+            }
+          }
+        }
+
+        // Pick shake count (braver early, cautious late, with occasional bold 3!)
+        let count = 1;
+        const r = Math.random();
+        if (ratio < 0.38) {
+          count = r < 0.25 ? 1 : (r < 0.72 ? 2 : 3);
+        } else if (ratio < 0.7) {
+          count = r < 0.52 ? 1 : (r < 0.88 ? 2 : 3);
+        } else {
+          count = r < 0.78 ? 1 : (r < 0.96 ? 2 : 3);
+        }
+        count = Math.max(state.forceMinShakes, count);
+        chooseShake(count);
+      }
+
+      /* =====================================================================
+         8. UPDATE LOOP
+      ===================================================================== */
+      function update(dt) {
+        state.time += dt;
+
+        if (state.shakeTime > 0) {
+          state.shakeTime = Math.max(0, state.shakeTime - dt);
+          if (state.shakeTime === 0) state.shakeMag = 0;
+        }
+        if (state.coolFlash > 0) {
+          state.coolFlash = Math.max(0, state.coolFlash - dt * 1.6);
+        }
+
+        // Smooth visual ratio (in extreme Dom mode, hides real pressure until 72%!)
+        const diff = getDiff();
+        const realRatio = state.limit > 0 ? Math.max(0, state.pressure / state.limit) : 0;
+        let targetVisual = realRatio;
+        if (diff.hideHint && realRatio < 0.72) {
+          targetVisual = realRatio * 0.28 + Math.sin(state.time * 1.4) * 0.04;
+        }
+        state.visualRatio += (targetVisual - state.visualRatio) * Math.min(1, dt * 6);
+
+        // Update particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.life -= dt;
+          if (p.life <= 0) { state.particles.splice(i, 1); continue; }
+          p.vy += p.grav * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+        }
+
+        // Update popups
+        for (let i = state.popups.length - 1; i >= 0; i--) {
+          const pop = state.popups[i];
+          pop.life -= dt;
+          pop.y -= 42 * dt;
+          if (pop.life <= 0) state.popups.splice(i, 1);
+        }
+
+        // Update flying cork & foam drips
+        if (state.corkPopped) {
+          state.corkVy += 1100 * dt;
+          state.corkX += state.corkVx * dt;
+          state.corkY += state.corkVy * dt;
+          state.corkRot += state.corkVrot * dt;
+        }
+        for (const f of state.screenFoam) {
+          f.dripY += f.dripSpd * dt;
+        }
+
+        if (state.phase === 'exploding') {
+          state.explodeT += dt;
+          if (state.explodeT < 1.15) spawnFountain();
+          if (state.explodeT >= 1.55) {
+            showGameOver();
+          }
+          return;
+        }
+
+        if (state.phase !== 'playing') return;
+
+        // Rising tension heartbeat audio when pressure climbs!
+        if (realRatio >= 0.48 && (state.turnState === 'choose' || state.turnState === 'suspense' || state.turnState === 'cpu_think')) {
+          const intensity = Math.min(1, (realRatio - 0.48) / 0.5);
+          state.heartbeatT -= dt;
+          if (state.heartbeatT <= 0) {
+            sfx.playHeartbeat(intensity);
+            state.heartbeatT = Math.max(0.36, 1.05 - intensity * 0.65);
+          }
+        }
+
+        // Turn state machine
+        if (state.turnState === 'cpu_think') {
+          state.cpuThinkT -= dt;
+          if (state.cpuThinkT <= 0) {
+            runCpuDecision();
+          }
+        } else if (state.turnState === 'shaking') {
+          const prevT = state.shakeAnimT;
+          state.shakeAnimT += dt * 3.8; // Crisp ~0.26s per shake!
+
+          // Trigger sound & pressure increment at peak of each shake
+          if (prevT < 0.25 && state.shakeAnimT >= 0.25) {
+            state.pressure += 1;
+            state.totalShakes += 1;
+            state.players[state.currentIdx].shakes += 1;
+            hudTotalEl.textContent = String(state.totalShakes);
+
+            const ratio = Math.min(1, state.pressure / state.limit);
+            sfx.playShake(ratio);
+            triggerShake(4 + ratio * 7, 0.14);
+            spawnParticles(0, -100, '#fef08a', 6, 160, 480, 2, 4.5);
+
+            // Check instant mid-shake explosion!
+            if (state.pressure >= state.limit) {
+              triggerExplosion();
+              return;
+            }
+          }
+
+          if (state.shakeAnimT >= 1) {
+            state.shakesRemaining -= 1;
+            if (state.shakesRemaining > 0) {
+              state.shakeAnimT = 0;
+            } else {
+              // Finished all chosen shakes -> brief suspense beat (maybe a cheeky feint!)
+              state.turnState = 'suspense';
+              const ratio = state.pressure / state.limit;
+              state.willFeint = ratio >= 0.54 && Math.random() < diff.feintChance;
+              state.feintFired = false;
+              state.suspenseT = state.willFeint ? 0.92 : (0.28 + ratio * 0.34);
+            }
+          }
+        } else if (state.turnState === 'suspense') {
+          state.suspenseT -= dt;
+          if (state.willFeint && !state.feintFired && state.suspenseT <= 0.62) {
+            state.feintFired = true;
+            state.feintCount += 1;
+            sfx.playHiss();
+            triggerShake(9, 0.2);
+            spawnParticles(0, -124, '#ffffff', 16, 220, 240, 3, 7);
+            spawnPopup(0, -158, 'プシュッ…！？', '#ff8fab', 0.65, 22);
+          }
+          if (state.suspenseT <= 0) {
+            if (state.feintFired) {
+              sfx.playSafe();
+              spawnPopup(0, -152, '…セーフ！！😮‍💨', '#6ee7b7', 0.85, 21);
+              state.turnState = 'next';
+              state.nextTurnT = 0.55;
+            } else {
+              if (state.pressure / state.limit >= 0.65) {
+                sfx.playSafe();
+                spawnPopup(0, -148, 'セーフ！💦', '#a7f3d0', 0.65, 17);
+              }
+              advanceTurn();
+            }
+          }
+        } else if (state.turnState === 'next') {
+          state.nextTurnT -= dt;
+          if (state.nextTurnT <= 0) {
+            advanceTurn();
+          }
+        }
+      }
+
+      /* =====================================================================
+         9. RENDERING
+      ===================================================================== */
+      function roundRect(x, y, w, h, r) {
+        const rad = Math.min(r, w * 0.5, h * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function drawBackground() {
+        const ratio = state.phase === 'playing' ? state.visualRatio : 0.15;
+        // Shift lounge backdrop subtly toward fiery crimson as pressure peaks!
+        const bg = ctx.createRadialGradient(viewW * 0.5, viewH * 0.42, 20, viewW * 0.5, viewH * 0.42, Math.max(viewW, viewH) * 0.78);
+        if (ratio > 0.55) {
+          const hot = Math.min(1, (ratio - 0.55) / 0.45);
+          bg.addColorStop(0, `rgba(${Math.round(lerp(92, 165, hot))}, ${Math.round(lerp(28, 18, hot))}, ${Math.round(lerp(88, 52, hot))}, 1)`);
+          bg.addColorStop(0.55, '#2b0b32');
+          bg.addColorStop(1, '#11041a');
+        } else {
+          bg.addColorStop(0, '#4f1e63');
+          bg.addColorStop(0.55, '#240b36');
+          bg.addColorStop(1, '#100419');
+        }
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // Soft floating bokeh lights
+        for (const b of state.bokeh) {
+          const bx = b.u * viewW;
+          const by = b.v * viewH + Math.sin(state.time * b.spd + b.phase) * 18;
+          ctx.fillStyle = b.color;
+          ctx.globalAlpha = b.alpha;
+          ctx.beginPath();
+          ctx.arc(bx, by, b.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Rotating subtle golden spotlight rays behind bottle
+        ctx.save();
+        ctx.translate(viewW * 0.5, viewH * 0.46);
+        ctx.rotate(state.time * (0.14 + ratio * 0.55));
+        const rays = 10;
+        for (let i = 0; i < rays; i++) {
+          ctx.rotate((Math.PI * 2) / rays);
+          ctx.fillStyle = ratio > 0.72
+            ? 'rgba(255, 107, 139, 0.06)'
+            : 'rgba(253, 230, 138, 0.045)';
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(-28, -Math.max(viewW, viewH));
+          ctx.lineTo(28, -Math.max(viewW, viewH));
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Pulsing danger vignette when very close to exploding
+        if (state.phase === 'playing' && ratio > 0.6) {
+          const pulse = 0.5 + 0.5 * Math.sin(state.time * (6 + ratio * 14));
+          const a = Math.min(0.45, (ratio - 0.6) * 0.9 * pulse);
+          const vig = ctx.createRadialGradient(viewW * 0.5, viewH * 0.5, viewW * 0.2, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.72);
+          vig.addColorStop(0, 'rgba(225, 29, 72, 0)');
+          vig.addColorStop(1, `rgba(225, 29, 72, ${a})`);
+          ctx.fillStyle = vig;
+          ctx.fillRect(0, 0, viewW, viewH);
+        }
+      }
+
+      function drawBottle() {
+        const diff = getDiff();
+        const r = state.phase === 'playing' ? Math.min(1, state.visualRatio) : 0.2;
+
+        // Shake motion transform
+        let offX = 0;
+        let offY = 0;
+        let rot = 0;
+        if (state.turnState === 'shaking') {
+          const s = Math.sin(state.shakeAnimT * Math.PI * 2);
+          offY = s * -36;
+          offX = Math.cos(state.shakeAnimT * Math.PI * 2) * 14;
+          rot = -0.32 + s * 0.28;
+        } else if (state.phase === 'playing') {
+          // Idle nervous tremble scaling with pressure!
+          const trem = Math.pow(r, 2.0) * 6.5;
+          offX = (Math.random() - 0.5) * trem * 2;
+          offY = (Math.random() - 0.5) * trem * 1.4;
+          rot = Math.sin(state.time * (2.5 + r * 20)) * (0.015 + r * 0.04);
+        } else if (state.phase === 'start') {
+          rot = Math.sin(state.time * 1.8) * 0.06;
+        }
+
+        // Bulging inflation as pressure rises!
+        const pulse = state.phase === 'playing' && r > 0.5
+          ? Math.sin(state.time * (8 + r * 18)) * r * 0.05
+          : 0;
+        const bulgeX = 1 + Math.pow(r, 1.55) * 0.28 + pulse;
+        const bulgeY = 1 - Math.pow(r, 1.55) * 0.08 - pulse * 0.4;
+
+        ctx.save();
+        ctx.translate(offX, offY + 18);
+        ctx.rotate(rot);
+
+        // Ground shadow on VIP table
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(0, 128, 56 * bulgeX, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.scale(bulgeX, bulgeY);
+
+        ctx.lineWidth = 3.6;
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        // 1. Cork (creeps upward slightly as pressure climbs, or rockets off!)
+        if (!state.corkPopped) {
+          const creep = r * 11 + (state.feintFired && state.turnState === 'suspense' ? 12 : 0);
+          ctx.save();
+          ctx.translate(0, -124 - creep);
+          // Mushroom champagne cork
+          roundRect(-13, -18, 26, 24, 9);
+          ctx.fillStyle = '#d97706';
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath(); ctx.ellipse(0, -15, 13, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          // Gold foil cage cap
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath(); ctx.ellipse(0, -17, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        // 2. Classic Champagne Bottle Silhouette
+        const traceBottle = () => {
+          ctx.beginPath();
+          ctx.moveTo(-13, -120);
+          ctx.lineTo(13, -120);
+          ctx.lineTo(16, -62);
+          ctx.bezierCurveTo(18, -32, 46, -18, 46, 26);
+          ctx.lineTo(46, 110);
+          ctx.quadraticCurveTo(46, 124, 30, 124);
+          ctx.lineTo(-30, 124);
+          ctx.quadraticCurveTo(-46, 124, -46, 110);
+          ctx.lineTo(-46, 26);
+          ctx.bezierCurveTo(-46, -18, -18, -32, -16, -62);
+          ctx.closePath();
+        };
+
+        traceBottle();
+        const bGrad = ctx.createLinearGradient(-46, 0, 46, 0);
+        bGrad.addColorStop(0, diff.bottleColor2);
+        bGrad.addColorStop(0.35, diff.bottleColor1);
+        bGrad.addColorStop(0.75, diff.bottleColor1);
+        bGrad.addColorStop(1, diff.bottleColor2);
+        ctx.fillStyle = bGrad;
+        ctx.fill();
+
+        // Red glowing danger tint inside bottle as pressure climbs!
+        if (r > 0.35 && state.phase === 'playing') {
+          const hot = Math.min(1, (r - 0.35) / 0.65);
+          ctx.fillStyle = `rgba(244, 63, 94, ${hot * 0.56})`;
+          ctx.fill();
+        }
+
+        // Cool icy blue flash when Cool card is used!
+        if (state.coolFlash > 0) {
+          ctx.fillStyle = `rgba(103, 232, 249, ${state.coolFlash * 0.5})`;
+          ctx.fill();
+        }
+
+        // Fizz bubbles visible inside bottle (clipped)
+        ctx.save();
+        traceBottle();
+        ctx.clip();
+
+        // Gold neck foil collar
+        const foilGrad = ctx.createLinearGradient(-22, -120, 22, -45);
+        foilGrad.addColorStop(0, '#fef08a');
+        foilGrad.addColorStop(0.5, '#f59e0b');
+        foilGrad.addColorStop(1, '#b45309');
+        ctx.fillStyle = foilGrad;
+        ctx.fillRect(-26, -122, 52, 68);
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(-26, -54); ctx.lineTo(26, -54); ctx.stroke();
+
+        // Internal swirling pressure bubbles
+        const bCount = Math.floor(6 + r * 20);
+        ctx.fillStyle = 'rgba(255, 250, 205, 0.35)';
+        for (let i = 0; i < bCount; i++) {
+          const by = 115 - (((state.time * (55 + r * 240) + i * 37) % 165));
+          const bx = Math.sin(state.time * 4 + i * 2.1) * 28;
+          ctx.beginPath();
+          ctx.arc(bx, by, 2 + (i % 3) * 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Glossy vertical glass specular highlight
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        roundRect(-34, -8, 12, 118, 6);
+        ctx.fill();
+
+        ctx.restore(); // End clip
+
+        // Bottle outline
+        traceBottle();
+        ctx.lineWidth = 3.6;
+        ctx.strokeStyle = r > 0.78 ? '#fda4af' : OUTLINE;
+        ctx.stroke();
+
+        // Bottle mouth lip
+        roundRect(-15, -124, 30, 8, 4);
+        ctx.fillStyle = '#fde047';
+        ctx.fill();
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        // 3. Shield-shaped Luxury Gold Label (Dom Pérignon style!)
+        ctx.save();
+        ctx.translate(0, 48);
+        ctx.beginPath();
+        ctx.moveTo(0, -34);
+        ctx.lineTo(28, -22);
+        ctx.lineTo(24, 18);
+        ctx.lineTo(0, 36);
+        ctx.lineTo(-24, 18);
+        ctx.lineTo(-28, -22);
+        ctx.closePath();
+        ctx.fillStyle = diff.labelColor;
+        ctx.fill();
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = '#78350f';
+        ctx.stroke();
+
+        // Inner shield line
+        ctx.beginPath();
+        ctx.moveTo(0, -28);
+        ctx.lineTo(22, -18);
+        ctx.lineTo(19, 14);
+        ctx.lineTo(0, 29);
+        ctx.lineTo(-19, 14);
+        ctx.lineTo(-22, -18);
+        ctx.closePath();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = '#b45309';
+        ctx.stroke();
+
+        ctx.fillStyle = '#291006';
+        ctx.textAlign = 'center';
+        ctx.font = '700 10px "Playfair Display", serif';
+        ctx.fillText('★ ★ ★', 0, -10);
+        ctx.font = 'italic 700 12px "Playfair Display", serif';
+        ctx.fillText(diff.labelTitle, 0, 5);
+        ctx.font = '900 10px "M PLUS Rounded 1c", sans-serif';
+        ctx.fillText(state.phase === 'playing' && r > 0.72 ? 'DANGER!' : '2026', 0, 19);
+        ctx.restore();
+
+        // 4. Snapping comic sweat / pressure veins near neck when hot!
+        if (state.phase === 'playing' && r > 0.6) {
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 3;
+          const flick = Math.sin(state.time * 24) * 3;
+          // Left danger spark
+          ctx.beginPath();
+          ctx.moveTo(-48, -10); ctx.lineTo(-62 - flick, -18);
+          ctx.moveTo(-50, 8); ctx.lineTo(-64 - flick, 10);
+          // Right danger spark
+          ctx.moveTo(48, -10); ctx.lineTo(62 + flick, -18);
+          ctx.moveTo(50, 8); ctx.lineTo(64 + flick, 10);
+          ctx.stroke();
+        }
+
+        // 5. Little neck steam puffs while trembling at high pressure
+        if (state.phase === 'playing' && r > 0.5 && Math.random() < r * 0.25) {
+          spawnParticles((Math.random() < 0.5 ? -14 : 14), -122, 'rgba(255,255,255,0.75)', 1, 90, -120, 2, 5);
+        }
+
+        ctx.restore();
+      }
+
+      function render() {
+        const isEmbed = document.documentElement.classList.contains('in-embed');
+        const bottomReserve = isEmbed ? 196 : 132;
+        const scale = Math.min(viewW / 320, (viewH - bottomReserve - 105) / 310, 1.32);
+        const cx = viewW * 0.5;
+        const cy = (viewH - bottomReserve) * 0.5 + 32;
+
+        let sx = 0;
+        let sy = 0;
+        if (state.shakeTime > 0) {
+          sx = (Math.random() - 0.5) * state.shakeMag * 2;
+          sy = (Math.random() - 0.5) * state.shakeMag * 2;
+        }
+
+        ctx.save();
+        ctx.translate(sx, sy);
+
+        drawBackground();
+
+        // World space centered on bottle
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+
+        // Glowing VIP coaster pad underneath
+        ctx.fillStyle = 'rgba(253, 230, 138, 0.14)';
+        ctx.strokeStyle = 'rgba(253, 230, 138, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 146, 86, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Champagne Bottle
+        drawBottle();
+
+        // Flying popped cork
+        if (state.corkPopped) {
+          ctx.save();
+          ctx.translate(state.corkX, state.corkY + 18);
+          ctx.rotate(state.corkRot);
+          roundRect(-13, -18, 26, 24, 9);
+          ctx.fillStyle = '#d97706';
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = OUTLINE;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Particles (foam fountain, sparkles, steam, ice)
+        for (const p of state.particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y + 18, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Floating comic popups
+        for (const pop of state.popups) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, (pop.life / pop.maxLife) * 1.4));
+          ctx.font = `900 ${pop.size}px "M PLUS Rounded 1c", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = OUTLINE;
+          ctx.strokeText(pop.text, pop.x, pop.y);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, pop.x, pop.y);
+          ctx.restore();
+        }
+
+        ctx.restore(); // End world space
+
+        // Foam blobs dripping down the camera glass after explosion!
+        for (const f of state.screenFoam) {
+          ctx.save();
+          ctx.globalAlpha = f.alpha;
+          ctx.fillStyle = '#fffdf7';
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.arc(f.x, f.y + f.dripY, f.r * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.restore(); // End screen shake
+      }
+
+      /* =====================================================================
+         10. INPUT, RESIZE & CLIPBOARD SHARE
+      ===================================================================== */
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        canvas.width = Math.round(viewW * dpr);
+        canvas.height = Math.round(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      countButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sfx.init();
+          setPlayerCount(parseInt(btn.dataset.count, 10));
+        });
+      });
+
+      diffButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sfx.init();
+          setDifficulty(btn.dataset.diff);
+        });
+      });
+
+      toggleCpuEl.addEventListener('change', () => {
+        sfx.init();
+        state.soloCpu = toggleCpuEl.checked;
+        renderNameInputs();
+      });
+
+      btnStart.addEventListener('click', () => { sfx.init(); startGame(); });
+      btnRetry.addEventListener('click', () => { sfx.init(); startGame(); });
+
+      function returnToSetup() {
+        state.phase = 'start';
+        hudEl.classList.add('hidden');
+        actionDockEl.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+        startOverlay.classList.remove('hidden');
+        state.screenFoam = [];
+        state.corkPopped = false;
+      }
+
+      btnHome.addEventListener('click', () => { sfx.init(); returnToSetup(); });
+      btnBackSetup.addEventListener('click', () => { sfx.init(); returnToSetup(); });
+
+      btnSound.addEventListener('click', () => {
+        const on = sfx.toggle();
+        soundIconEl.textContent = on ? '🔊' : '🔇';
+      });
+
+      btnS1.addEventListener('click', () => { sfx.init(); chooseShake(1); });
+      btnS2.addEventListener('click', () => { sfx.init(); chooseShake(2); });
+      btnS3.addEventListener('click', () => { sfx.init(); chooseShake(3); });
+
+      cardSkipBtn.addEventListener('click', () => { sfx.init(); useCard('skip'); });
+      cardRevBtn.addEventListener('click', () => { sfx.init(); useCard('reverse'); });
+      cardCoolBtn.addEventListener('click', () => { sfx.init(); useCard('cool'); });
+
+      // Random Dare Roulette
+      btnDare.addEventListener('click', () => {
+        sfx.init();
+        sfx.playCard('cool');
+        let pick = DARES[Math.floor(Math.random() * DARES.length)];
+        if (pick === state.currentDare) {
+          pick = DARES[(DARES.indexOf(pick) + 1) % DARES.length];
+        }
+        state.currentDare = pick;
+        dareTextEl.textContent = pick;
+        dareBoxEl.classList.remove('hidden');
+        btnDare.textContent = '🎲 もう1回引き直す';
+      });
+
+      // Shareable result copy
+      btnShare.addEventListener('click', () => {
+        const diff = getDiff();
+        const loser = state.players[state.loserIdx];
+        const sorted = [...state.players].sort((a, b) => b.shakes - a.shakes);
+        const mvp = sorted[0];
+        const dareLine = state.currentDare ? `\n🎲 お題：${state.currentDare}` : '';
+        const isPublic = /^https?:\/\//i.test(location.href) && !/usercontent\.goog|googleusercontent/i.test(location.hostname);
+        const urlLine = isPublic ? `\n${location.href}` : '';
+        const text = `🍾 限界！シャンパン・ロシアンルーレット（${diff.label}${diff.emoji}）\n💥 爆発したのは… ${loser.emoji}「${loser.name}」！（${state.totalShakes}回目）\n👑 勇敢賞：${mvp.name}（${mvp.shakes}回）${dareLine}${urlLine}`;
+
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('📋 コピーしたよ！LINEに貼ってね');
+        } catch (_) {
+          showToast('コピーできませんでした');
+        }
+      });
+
+      window.addEventListener('resize', resize);
+
+      /* =====================================================================
+         11. BOOTSTRAP
+      ===================================================================== */
+      let lastTs = 0;
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.033, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      window.onload = () => {
+        resize();
+        loadNames();
+        initBokeh();
+        setPlayerCount(3);
+        setDifficulty('hard');
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
