@@ -1,0 +1,1914 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>コソコソ！つまみ食いチャレンジ</title>
+  <meta name="description" content="パティシエがよそ見している間に高級ケーキを盗み食い！フェイント・二度見・ほっぺパンパンに耐える爆笑だるまさんがころんだ🍰👀" />
+  <meta property="og:title" content="コソコソ！つまみ食いチャレンジ" />
+  <meta property="og:description" content="パティシエがよそ見している間に高級ケーキを盗み食い！フェイント・二度見・ほっぺパンパンに耐える爆笑だるまさんがころんだ🍰👀" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ja_JP" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="theme-color" content="#fff5f7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&display=swap" rel="stylesheet" />
+  <!-- Tone.js for procedural comedy SFX -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #421912;
+      font-family: "M PLUS Rounded 1c", system-ui, -apple-system, sans-serif;
+      color: #3d1810;
+      touch-action: none;
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #fff5f7;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Cozy patisserie comic UI */
+    .shop-pill {
+      background: rgba(255, 252, 245, 0.94);
+      border: 2.5px solid #592216;
+      box-shadow: 0 4px 0 #3b140c, 0 8px 18px rgba(59, 20, 12, 0.22);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .shop-card {
+      background: linear-gradient(180deg, #fffdf9 0%, #ffeef2 100%);
+      border: 3.5px solid #592216;
+      box-shadow: 0 9px 0 #3b140c, 0 24px 52px rgba(40, 12, 6, 0.45);
+    }
+
+    /* Bottom Eat Button & Cheek Gauge Dock */
+    #eat-dock {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: max(0.95rem, calc(0.6rem + env(safe-area-inset-bottom)));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0 1rem;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    /* Lift safely above floating Gemini mobile button when embedded */
+    html.in-embed #eat-dock {
+      bottom: max(5.1rem, calc(3.9rem + env(safe-area-inset-bottom)));
+    }
+
+    .btn-eat {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 292px;
+      height: 68px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #ff85a2 0%, #f43f5e 55%, #be123c 100%);
+      color: #fff;
+      border: 3px solid #592216;
+      box-shadow: 0 7px 0 #3b140c, 0 14px 28px rgba(225, 29, 72, 0.38), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.06s ease, box-shadow 0.06s ease, background 0.1s ease;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .btn-eat.eating {
+      transform: translateY(5px) scale(0.97);
+      background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 55%, #d97706 100%);
+      color: #3d1810;
+      box-shadow: 0 2px 0 #3b140c, 0 0 28px rgba(245, 158, 11, 0.65);
+    }
+
+    .btn-eat.chewing {
+      background: linear-gradient(180deg, #fdba74 0%, #fb923c 100%);
+      color: #431407;
+      box-shadow: 0 4px 0 #3b140c;
+    }
+
+    .btn-eat.danger {
+      background: linear-gradient(180deg, #64748b 0%, #334155 100%);
+      color: #f8fafc;
+      box-shadow: 0 4px 0 #1e293b;
+    }
+
+    .btn-berry {
+      background: linear-gradient(180deg, #ff85a2 0%, #e11d48 100%);
+      color: #fff;
+      border: 3px solid #592216;
+      box-shadow: 0 6px 0 #3b140c, inset 0 2px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      cursor: pointer;
+    }
+    .btn-berry:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #3b140c;
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+      color: #3d1810;
+      border: 2.5px solid #592216;
+      box-shadow: 0 5px 0 #3b140c, inset 0 2px 0 rgba(255, 255, 255, 0.55);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      cursor: pointer;
+    }
+    .btn-gold:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #3b140c;
+    }
+
+    .btn-cream {
+      background: #fffaf0;
+      color: #3d1810;
+      border: 2.5px solid #592216;
+      box-shadow: 0 4px 0 #3b140c;
+      cursor: pointer;
+    }
+    .btn-cream:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #3b140c;
+    }
+
+    /* Difficulty selector */
+    .diff-track {
+      background: #f8d7e0;
+      border: 2.5px solid #592216;
+    }
+    .diff-btn {
+      color: #7a2e42;
+      transition: all 0.14s ease;
+      cursor: pointer;
+    }
+    .diff-btn.active[data-diff="normal"] {
+      background: linear-gradient(180deg, #86efac, #22c55e);
+      color: #052e16;
+      box-shadow: 0 3px 0 #14532d;
+    }
+    .diff-btn.active[data-diff="hard"] {
+      background: linear-gradient(180deg, #ff758f, #e11d48);
+      color: #fff;
+      box-shadow: 0 3px 0 #881337;
+    }
+    .diff-btn.active[data-diff="extreme"] {
+      background: linear-gradient(180deg, #a855f7, #6b21a8);
+      color: #fff;
+      box-shadow: 0 3px 0 #3b0764;
+    }
+
+    .overlay-wrap {
+      padding: max(1rem, env(safe-area-inset-top)) 0.9rem max(1.2rem, env(safe-area-inset-bottom));
+      overflow-y: auto;
+    }
+    html.in-embed .overlay-wrap {
+      padding-bottom: max(5.2rem, calc(4rem + env(safe-area-inset-bottom)));
+    }
+
+    .title-stroke {
+      color: #f43f5e;
+      text-shadow:
+        0 4px 0 #4a180e,
+        -2.5px -2.5px 0 #4a180e,
+        2.5px -2.5px 0 #4a180e,
+        -2.5px 2.5px 0 #4a180e,
+        2.5px 2.5px 0 #4a180e;
+    }
+    .title-stroke-sub {
+      color: #fffdf7;
+      text-shadow:
+        0 4px 0 #4a180e,
+        -2.5px -2.5px 0 #4a180e,
+        2.5px -2.5px 0 #4a180e,
+        -2.5px 2.5px 0 #4a180e,
+        2.5px 2.5px 0 #4a180e;
+    }
+
+    @keyframes urgentPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+    .timer-urgent {
+      background: #ffe4e6 !important;
+      border-color: #be123c !important;
+      color: #9f1239 !important;
+      animation: urgentPulse 0.4s ease-in-out infinite;
+    }
+
+    @keyframes phonePop {
+      0%, 100% { transform: translateX(-50%) rotate(0deg); }
+      25% { transform: translateX(-50%) rotate(-4deg); }
+      75% { transform: translateX(-50%) rotate(4deg); }
+    }
+    .phone-banner {
+      animation: phonePop 0.25s ease-in-out infinite;
+    }
+
+    #toast {
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #toast.hide {
+      opacity: 0;
+      transform: translate(-50%, -10px) scale(0.95);
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+  </style>
+
+  <script>
+    // Detect Gemini preview / iframe embed to lift bottom controls safely above the floating Gemini button
+    try {
+      const h = location.hostname || '';
+      const isEmbed = window.self !== window.top || location.protocol !== 'https:' || /usercontent\.goog|googleusercontent|gemini\.google\.com/i.test(h);
+      if (isEmbed) document.documentElement.classList.add('in-embed');
+    } catch (_) {
+      document.documentElement.classList.add('in-embed');
+    }
+  </script>
+</head>
+<body>
+  <div id="game-wrap">
+    <!-- Main Fullscreen Canvas -->
+    <canvas id="game-canvas" aria-label="コソコソ！つまみ食いチャレンジ ゲーム画面"></canvas>
+
+    <!-- Top HUD -->
+    <header id="hud" class="hidden absolute top-0 left-0 right-0 z-10 pointer-events-none px-2.5 sm:px-4" style="padding-top: max(0.55rem, env(safe-area-inset-top));">
+      <div class="max-w-[540px] mx-auto flex flex-col gap-1.5">
+        <div class="flex items-center justify-between gap-1.5">
+          <!-- Eaten cakes & bill -->
+          <div class="shop-pill rounded-2xl px-3 py-1 flex items-center gap-2">
+            <span class="text-base">🍰</span>
+            <div class="leading-tight">
+              <div class="text-[9px] font-black text-rose-800/75">完食 <span id="hud-cakes" class="tabular-nums">0</span>個</div>
+              <div id="hud-score" class="text-sm sm:text-base font-black text-rose-600 tabular-nums">¥0</div>
+            </div>
+          </div>
+
+          <!-- Timer -->
+          <div id="hud-timer-box" class="shop-pill rounded-2xl px-3.5 py-1 flex items-center gap-1">
+            <span class="text-sm">⏱</span>
+            <span id="hud-timer" class="text-lg sm:text-xl font-black text-amber-950 tabular-nums leading-none">20.0</span>
+          </div>
+
+          <!-- HP & Sound -->
+          <div class="flex items-center gap-1.5">
+            <div id="hud-hp" class="hidden shop-pill rounded-2xl px-2 py-1 text-sm leading-none">❤️❤️</div>
+            <button id="btn-sound" type="button" aria-label="サウンド切替" class="pointer-events-auto btn-cream rounded-2xl w-10 h-10 flex items-center justify-center text-base">
+              <span id="sound-icon">🔊</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Current Cake Progress Ticket -->
+        <div class="flex items-center justify-center">
+          <div class="shop-pill rounded-full px-3 py-1 flex items-center gap-2 text-[11px] sm:text-xs font-black min-w-[230px]">
+            <span id="hud-cake-name" class="text-amber-950 whitespace-nowrap">🍓 ショートケーキ</span>
+            <div class="flex-1 h-2.5 rounded-full bg-rose-950/15 border border-rose-950/35 overflow-hidden">
+              <div id="hud-cake-bar" class="h-full w-0 rounded-full bg-gradient-to-r from-rose-400 via-pink-500 to-amber-400 transition-[width] duration-75"></div>
+            </div>
+            <span id="hud-cake-price" class="text-rose-600 tabular-nums whitespace-nowrap">¥4,800</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Phone Notification Banner -->
+    <div id="phone-banner" class="hidden phone-banner absolute left-1/2 z-20 pointer-events-none shop-pill border-sky-500 bg-sky-50 rounded-full px-4 py-1 text-xs sm:text-sm font-black text-sky-800 whitespace-nowrap" style="top: max(6.3rem, calc(5.7rem + env(safe-area-inset-top)));">
+      📱 ピコン♪（通知だ！）
+    </div>
+
+    <!-- Floating Toast -->
+    <div id="toast" class="hide absolute left-1/2 z-40 shop-pill rounded-full px-4 py-1.5 text-xs sm:text-sm font-black text-amber-950 whitespace-nowrap" style="top: max(1rem, env(safe-area-inset-top));">
+      コピーしました！
+    </div>
+
+    <!-- Bottom Eat Button & Cheek Meter -->
+    <div id="eat-dock" class="hidden">
+      <!-- Cheek Fullness Gauge -->
+      <div class="w-full max-w-[270px] shop-pill rounded-full px-3 py-1 flex items-center gap-2">
+        <span class="text-[11px] font-black text-amber-950 whitespace-nowrap">🐹 ほっぺ</span>
+        <div class="flex-1 h-2.5 rounded-full bg-amber-950/15 border border-amber-950/35 overflow-hidden">
+          <div id="cheek-bar" class="h-full w-0 rounded-full bg-emerald-400 transition-[background-color] duration-150"></div>
+        </div>
+        <span id="cheek-state" class="text-[10px] font-black text-emerald-700 whitespace-nowrap w-[52px] text-right">すまし顔</span>
+      </div>
+
+      <button id="btn-eat" type="button" class="btn-eat">
+        <span id="eat-main" class="text-lg sm:text-xl font-black tracking-wider leading-none">長押しでつまみ食い！</span>
+        <span id="eat-sub" class="text-[10px] sm:text-[11px] font-extrabold opacity-90 mt-1 leading-none">離してゴックン＆すまし顔！</span>
+      </button>
+    </div>
+
+    <!-- Start Overlay -->
+    <div id="start-overlay" class="overlay-wrap absolute inset-0 z-20 flex flex-col items-center justify-center bg-rose-950/35">
+      <div class="w-full max-w-[356px] shop-card rounded-[32px] p-5 sm:p-6 text-center">
+        <div class="inline-block px-3 py-0.5 rounded-full bg-rose-100 border-2 border-rose-500 text-[10px] sm:text-xs font-black tracking-[0.2em] text-rose-600 mb-1">
+          SNEAKY BITE
+        </div>
+        <h1 class="text-3xl sm:text-[34px] font-black leading-tight mb-1">
+          <span class="title-stroke">コソコソ！</span><br />
+          <span class="title-stroke-sub">つまみ食いチャレンジ</span>
+        </h1>
+        <p class="text-xs sm:text-sm font-extrabold text-amber-950/85 mt-2 mb-3.5 leading-relaxed">
+          パティシエがよそ見している間に<br />
+          <b class="text-rose-600">高級ケーキ</b>を食い荒らせ！🍰👀
+        </p>
+
+        <!-- Difficulty Selector -->
+        <div class="diff-track grid grid-cols-3 gap-1 p-1 rounded-2xl mb-1.5">
+          <button type="button" class="diff-btn rounded-xl py-1.5 text-xs font-black" data-diff="normal">見習い</button>
+          <button type="button" class="diff-btn active rounded-xl py-1.5 text-xs font-black" data-diff="hard">バイト 🔥</button>
+          <button type="button" class="diff-btn rounded-xl py-1.5 text-xs font-black" data-diff="extreme">鬼監視 💀</button>
+        </div>
+        <div id="diff-desc" class="text-[11px] font-black text-rose-700 mb-3 min-h-[16px]">
+          1発クビ・フェイント＆スマホ通知＆二度見あり！
+        </div>
+
+        <!-- Quick Rules -->
+        <div class="bg-white/80 border-2 border-amber-900/25 rounded-2xl px-3.5 py-2.5 text-left text-[11px] sm:text-xs font-extrabold text-amber-950/90 space-y-1.5 mb-3.5">
+          <div class="flex items-center gap-2"><span class="text-base">👆</span><span><b class="text-rose-600">長押しでモグモグ</b> → 振り返る前に離す！</span></div>
+          <div class="flex items-center gap-2"><span class="text-base">🐹</span><span>食べすぎると<b class="text-orange-600">ほっぺパンパン</b>で飲み込みが遅い！</span></div>
+          <div class="flex items-center gap-2"><span class="text-base">🤨</span><span><b class="text-purple-700">フェイント・二度見</b>に要注意！</span></div>
+          <div class="flex items-center gap-2"><span class="text-base">⏱</span><span>1ホール完食で<b class="text-emerald-600">時間回復＆次の高級ケーキ</b>！</span></div>
+        </div>
+
+        <div class="text-xs font-extrabold text-amber-900 mb-3">
+          🏆 最高被害額：<span id="start-best" class="text-base font-black text-rose-600 tabular-nums">¥0</span>
+        </div>
+
+        <button id="btn-start" type="button" class="btn-berry w-full rounded-full py-3.5 text-lg font-black tracking-wider">
+          厨房に忍び込む 🍰💨
+        </button>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-overlay" class="hidden overlay-wrap absolute inset-0 z-30 flex flex-col items-center justify-center bg-rose-950/55 backdrop-blur-[3px]">
+      <div class="w-full max-w-[350px] shop-card rounded-[32px] p-5 text-center">
+        <div id="go-tag" class="inline-block px-3 py-0.5 rounded-full bg-rose-100 border-2 border-rose-500 text-[11px] font-black text-rose-600 mb-1">
+          💢 現行犯逮捕！！
+        </div>
+        <h2 id="go-rank" class="title-stroke text-2xl sm:text-[26px] font-black mb-1">
+          初日で即クビ
+        </h2>
+        <p id="go-reason" class="text-[11px] sm:text-xs font-extrabold text-amber-900/80 mb-3">
+          ほっぺパンパンのまま目が合ってしまった…
+        </p>
+
+        <!-- Stats -->
+        <div class="bg-white/85 border-2 border-amber-900/25 rounded-2xl p-3.5 mb-3 space-y-2">
+          <div class="flex items-end justify-between border-b-2 border-amber-900/15 pb-2">
+            <span class="text-xs font-extrabold text-rose-700">💸 つまみ食い被害額</span>
+            <span id="go-bill" class="text-2xl sm:text-3xl font-black text-rose-600 tabular-nums leading-none">¥0</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-0.5 text-center">
+            <div class="bg-rose-100/70 rounded-xl py-1.5">
+              <div class="text-[10px] font-extrabold text-rose-900/70">完食数</div>
+              <div class="text-sm font-black text-rose-600 tabular-nums"><span id="go-cakes">0</span>個</div>
+            </div>
+            <div class="bg-amber-100/70 rounded-xl py-1.5">
+              <div class="text-[10px] font-extrabold text-amber-900/70">すまし回避</div>
+              <div class="text-sm font-black text-amber-700 tabular-nums"><span id="go-dodges">0</span>回</div>
+            </div>
+            <div class="bg-emerald-100/70 rounded-xl py-1.5">
+              <div class="text-[10px] font-extrabold text-emerald-900/70">ベスト</div>
+              <div id="go-best" class="text-xs sm:text-sm font-black text-emerald-700 tabular-nums leading-tight">¥0</div>
+            </div>
+          </div>
+
+          <div id="go-new-record" class="hidden py-1 rounded-full bg-amber-300 border-2 border-amber-900 text-xs font-black text-amber-950">
+            🎉 NEW RECORD!!
+          </div>
+        </div>
+
+        <!-- Difficulty Switcher -->
+        <div class="diff-track grid grid-cols-3 gap-1 p-1 rounded-2xl mb-3">
+          <button type="button" class="diff-btn rounded-xl py-1 text-[11px] font-black" data-diff="normal">見習い</button>
+          <button type="button" class="diff-btn active rounded-xl py-1 text-[11px] font-black" data-diff="hard">バイト 🔥</button>
+          <button type="button" class="diff-btn rounded-xl py-1 text-[11px] font-black" data-diff="extreme">鬼監視 💀</button>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <button id="btn-retry" type="button" class="btn-berry w-full rounded-full py-3 text-base sm:text-lg font-black">
+            もう1回忍び込む！ 🍰💨
+          </button>
+          <button id="btn-share" type="button" class="btn-gold w-full rounded-full py-2.5 text-xs sm:text-sm font-black">
+            被害額をコピーして自慢する 📤
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+         1. CONSTANTS, DIFFICULTY PRESETS & CAKE MENU
+      ===================================================================== */
+      const OUTLINE = '#421912';
+      const STORAGE_PREFIX = 'sneaky_bite_v1_';
+      const SAFE_CHEEK_LIMIT = 0.08; // Below 8% counts as swallowed / poker face!
+
+      const DIFFICULTIES = {
+        normal: {
+          id: 'normal',
+          label: '見習い',
+          emoji: '🍓',
+          maxHp: 2,
+          startTime: 24.0,
+          cakeBonusTime: 10.5,
+          eatRate: 0.42,
+          cheekFillRate: 0.62,
+          cheekDrainRate: 1.85,
+          awayMin: 2.0,
+          awayMax: 3.8,
+          warnMin: 0.78,
+          warnMax: 1.05,
+          lookMin: 1.15,
+          lookMax: 1.75,
+          feintChance: 0.16,
+          phoneChance: 0.12,
+          doubleTakeChance: 0.0,
+          desc: '1回だけ誤魔化せる・まずは心理戦に慣れよう！'
+        },
+        hard: {
+          id: 'hard',
+          label: 'バイト',
+          emoji: '🔥',
+          maxHp: 1,
+          startTime: 20.0,
+          cakeBonusTime: 8.8,
+          eatRate: 0.40,
+          cheekFillRate: 0.78,
+          cheekDrainRate: 1.55,
+          awayMin: 1.45,
+          awayMax: 3.25,
+          warnMin: 0.56,
+          warnMax: 0.86,
+          lookMin: 1.05,
+          lookMax: 1.9,
+          feintChance: 0.28,
+          phoneChance: 0.22,
+          doubleTakeChance: 0.20,
+          desc: '1発クビ・フェイント＆スマホ通知＆二度見あり！'
+        },
+        extreme: {
+          id: 'extreme',
+          label: '鬼監視',
+          emoji: '💀',
+          maxHp: 1,
+          startTime: 17.5,
+          cakeBonusTime: 7.4,
+          eatRate: 0.40,
+          cheekFillRate: 0.96,
+          cheekDrainRate: 1.32,
+          awayMin: 1.05,
+          awayMax: 2.75,
+          warnMin: 0.40,
+          warnMax: 0.68,
+          lookMin: 0.95,
+          lookMax: 2.0,
+          feintChance: 0.36,
+          phoneChance: 0.28,
+          doubleTakeChance: 0.34,
+          desc: '警告超短い・ほっぺ即パンパン・二度見地獄！'
+        }
+      };
+
+      const CAKES = [
+        { name: 'ショートケーキ',   emoji: '🍓', price: 4800,   hp: 1.0, body: '#fffbeb', stripe: '#fb7185', top: '#ffffff', berry: '#e11d48', tiers: 1 },
+        { name: '和栗モンブラン',   emoji: '🌰', price: 6200,   hp: 1.08, body: '#d4a373', stripe: '#9c6644', top: '#bc8a5f', berry: '#582f0e', tiers: 1 },
+        { name: '生チョコトルテ',   emoji: '🍫', price: 7500,   hp: 1.15, body: '#5c2c16', stripe: '#3b180a', top: '#431407', berry: '#fde047', tiers: 1 },
+        { name: '特選イチゴタルト', emoji: '🥧', price: 9800,   hp: 1.22, body: '#f59e0b', stripe: '#fef3c7', top: '#fde68a', berry: '#e11d48', tiers: 1 },
+        { name: '抹茶プレミアム',   emoji: '🍵', price: 12000,  hp: 1.28, body: '#65a30d', stripe: '#ecfccb', top: '#4d7c0f', berry: '#fef08a', tiers: 1 },
+        { name: '高級メロン2段',    emoji: '🍈', price: 24000,  hp: 1.42, body: '#bbf7d0', stripe: '#ffffff', top: '#4ade80', berry: '#f43f5e', tiers: 2 },
+        { name: '金箔ロイヤル',     emoji: '👑', price: 50000,  hp: 1.55, body: '#fef08a', stripe: '#f59e0b', top: '#fde047', berry: '#ffffff', tiers: 2 },
+        { name: '幻のウェディング', emoji: '💍', price: 120000, hp: 1.85, body: '#fff1f2', stripe: '#f9a8d4', top: '#ffffff', berry: '#e11d48', tiers: 3 }
+      ];
+
+      const RANKS = [
+        { min: 0,      title: '初日で即クビ' },
+        { min: 5000,   title: '口にクリーム付きバイト' },
+        { min: 15000,  title: 'ちょい悪つまみ食い常習' },
+        { min: 35000,  title: 'すまし顔のスペシャリスト' },
+        { min: 75000,  title: '厨房のステルス大食い' },
+        { min: 150000, title: 'パティシエ泣かせの怪盗' },
+        { min: 300000, title: '鋼鉄のポーカーフェイス' },
+        { min: 600000, title: '伝説のゴッド食いしん坊' }
+      ];
+
+      function getRank(bill) {
+        let t = RANKS[0].title;
+        for (const r of RANKS) if (bill >= r.min) t = r.title;
+        return t;
+      }
+
+      /* =====================================================================
+         2. SOUND ENGINE (Tone.js procedural comedy SFX)
+      ===================================================================== */
+      class KitchenSound {
+        constructor() {
+          this.enabled = true;
+          this.ready = false;
+          this.inited = false;
+        }
+
+        init() {
+          if (this.inited) {
+            try {
+              if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+                Tone.context.resume();
+              }
+            } catch (_) {}
+            return;
+          }
+          this.inited = true;
+          if (typeof Tone === 'undefined') return;
+          try {
+            Tone.start();
+            this.poly = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'triangle' },
+              envelope: { attack: 0.006, decay: 0.16, sustain: 0.04, release: 0.25 }
+            }).toDestination();
+            this.poly.volume.value = -9;
+
+            this.chomp = new Tone.MembraneSynth({
+              pitchDecay: 0.03,
+              octaves: 2.2,
+              envelope: { attack: 0.004, decay: 0.08, sustain: 0, release: 0.06 }
+            }).toDestination();
+            this.chomp.volume.value = -11;
+
+            this.bell = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'sine' },
+              envelope: { attack: 0.002, decay: 0.14, sustain: 0, release: 0.22 }
+            }).toDestination();
+            this.bell.volume.value = -9;
+
+            this.ready = true;
+          } catch (_) {
+            this.ready = false;
+          }
+        }
+
+        toggle() {
+          this.enabled = !this.enabled;
+          if (this.enabled) this.init();
+          return this.enabled;
+        }
+
+        playChomp(cheek) {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const notes = ['C3', 'D3', 'E3', 'F3'];
+            const n = notes[Math.min(notes.length - 1, Math.floor(cheek * notes.length))];
+            this.chomp.triggerAttackRelease(n, '32n');
+          } catch (_) {}
+        }
+
+        playGulp() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.chomp.triggerAttackRelease('G3', '32n', t);
+            this.poly.triggerAttackRelease('C5', '32n', t + 0.04);
+          } catch (_) {}
+        }
+
+        playWarn() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            this.poly.triggerAttackRelease('E4', '32n');
+          } catch (_) {}
+        }
+
+        playTurn() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.poly.triggerAttackRelease(['C4', 'Eb4', 'Gb4'], '8n', t);
+          } catch (_) {}
+        }
+
+        playPhone() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.bell.triggerAttackRelease('E6', '32n', t);
+            this.bell.triggerAttackRelease('A6', '16n', t + 0.08);
+          } catch (_) {}
+        }
+
+        playDodge() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.bell.triggerAttackRelease('G5', '32n', t);
+            this.bell.triggerAttackRelease('C6', '16n', t + 0.05);
+          } catch (_) {}
+        }
+
+        playCakeClear() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            ['C5', 'E5', 'G5', 'C6'].forEach((n, i) => {
+              this.poly.triggerAttackRelease(n, '16n', t + i * 0.055);
+            });
+          } catch (_) {}
+        }
+
+        playCaught() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.poly.triggerAttackRelease(['C3', 'F#3', 'B3', 'Eb4'], '2n', t);
+            this.chomp.triggerAttackRelease('A1', '8n', t);
+          } catch (_) {}
+        }
+
+        playTimeout() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            ['G4', 'F4', 'E4', 'D4'].forEach((n, i) => {
+              this.poly.triggerAttackRelease(n, '8n', t + i * 0.14);
+            });
+          } catch (_) {}
+        }
+      }
+
+      const sfx = new KitchenSound();
+
+      /* =====================================================================
+         3. DOM & CANVAS REFERENCES
+      ===================================================================== */
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const hudEl = document.getElementById('hud');
+      const hudCakesEl = document.getElementById('hud-cakes');
+      const hudScoreEl = document.getElementById('hud-score');
+      const hudTimerBoxEl = document.getElementById('hud-timer-box');
+      const hudTimerEl = document.getElementById('hud-timer');
+      const hudHpEl = document.getElementById('hud-hp');
+      const hudCakeNameEl = document.getElementById('hud-cake-name');
+      const hudCakeBarEl = document.getElementById('hud-cake-bar');
+      const hudCakePriceEl = document.getElementById('hud-cake-price');
+      const phoneBannerEl = document.getElementById('phone-banner');
+      const toastEl = document.getElementById('toast');
+
+      const eatDockEl = document.getElementById('eat-dock');
+      const cheekBarEl = document.getElementById('cheek-bar');
+      const cheekStateEl = document.getElementById('cheek-state');
+      const btnEat = document.getElementById('btn-eat');
+      const eatMainEl = document.getElementById('eat-main');
+      const eatSubEl = document.getElementById('eat-sub');
+
+      const startOverlay = document.getElementById('start-overlay');
+      const gameoverOverlay = document.getElementById('gameover-overlay');
+      const diffDescEl = document.getElementById('diff-desc');
+      const startBestEl = document.getElementById('start-best');
+      const btnStart = document.getElementById('btn-start');
+      const btnRetry = document.getElementById('btn-retry');
+      const btnShare = document.getElementById('btn-share');
+      const btnSound = document.getElementById('btn-sound');
+      const soundIconEl = document.getElementById('sound-icon');
+      const diffButtons = document.querySelectorAll('.diff-btn[data-diff]');
+
+      const goTagEl = document.getElementById('go-tag');
+      const goRankEl = document.getElementById('go-rank');
+      const goReasonEl = document.getElementById('go-reason');
+      const goBillEl = document.getElementById('go-bill');
+      const goCakesEl = document.getElementById('go-cakes');
+      const goDodgesEl = document.getElementById('go-dodges');
+      const goBestEl = document.getElementById('go-best');
+      const goNewRecordEl = document.getElementById('go-new-record');
+
+      let viewW = window.innerWidth;
+      let viewH = window.innerHeight;
+      let toastTimer = null;
+
+      /* =====================================================================
+         4. GAME STATE
+      ===================================================================== */
+      const state = {
+        phase: 'start', // 'start' | 'playing' | 'caught' | 'gameover'
+        diffId: 'hard',
+        time: 0,
+        runTime: 0,
+        endTimer: 0,
+        failKind: 'caught', // 'caught' | 'timeout'
+        failDetail: '',
+
+        // Score & progress
+        cakeIdx: 0,
+        cakeDef: CAKES[0],
+        cakeProgress: 0, // 0..1 eaten
+        bites: [],       // Visual bite marks on cake
+        cakesEaten: 0,
+        bill: 0,
+        bestBill: 0,
+        newRecord: false,
+        dodges: 0,
+        timer: 20.0,
+        hp: 1,
+        excuseGrace: 0, // Brief invulnerability after bluffing past a catch in Normal mode
+
+        // Player state
+        isHolding: false,
+        activePointerId: null,
+        cheek: 0,        // 0..1 fullness (slower to drain when stuffed!)
+        wasCheeking: false,
+        chompCooldown: 0,
+        chompPhase: 0,
+        creamOnFace: false,
+        caughtPose: false,
+        lastAteDuringAway: false,
+
+        // Patissier AI state
+        chef: {
+          mode: 'away', // 'away' | 'warn' | 'feint' | 'phone' | 'look' | 'double_prep' | 'angry'
+          timer: 2.6,
+          maxTimer: 2.6,
+          facing: 0,    // 0 = back turned, 0.35 = side glance, 1 = staring right at player!
+          targetFacing: 0,
+          speech: '',
+          speechColor: '#ffffff',
+          willFeint: false,
+          willDoubleTake: false,
+          phoneStare: false,
+          whiskPhase: 0,
+          checkStartedSafe: false,
+          turnCount: 0
+        },
+
+        // FX
+        particles: [],
+        popups: [],
+        shakeTime: 0,
+        shakeMag: 0
+      };
+
+      function getDiff() {
+        return DIFFICULTIES[state.diffId] || DIFFICULTIES.hard;
+      }
+
+      /* =====================================================================
+         5. STORAGE & UI HELPERS
+      ===================================================================== */
+      function loadBest(diffId = state.diffId) {
+        let v = 0;
+        try {
+          v = parseInt(localStorage.getItem(STORAGE_PREFIX + diffId) || '0', 10) || 0;
+        } catch (_) {}
+        state.bestBill = v;
+        startBestEl.textContent = `¥${v.toLocaleString()}`;
+        goBestEl.textContent = `¥${v.toLocaleString()}`;
+      }
+
+      function saveBest() {
+        try {
+          localStorage.setItem(STORAGE_PREFIX + state.diffId, String(state.bestBill));
+        } catch (_) {}
+      }
+
+      function setDifficulty(id) {
+        const diff = DIFFICULTIES[id] || DIFFICULTIES.hard;
+        state.diffId = diff.id;
+        diffButtons.forEach((b) => b.classList.toggle('active', b.dataset.diff === diff.id));
+        diffDescEl.textContent = diff.desc;
+        loadBest(diff.id);
+      }
+
+      function updateHpUI() {
+        const diff = getDiff();
+        if (diff.maxHp <= 1) {
+          hudHpEl.classList.add('hidden');
+          return;
+        }
+        hudHpEl.classList.remove('hidden');
+        hudHpEl.textContent = '❤️'.repeat(Math.max(0, state.hp)) + '🤍'.repeat(Math.max(0, diff.maxHp - state.hp));
+      }
+
+      function showToast(msg, dur = 2000) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hide');
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+          toastEl.classList.add('hide');
+        }, dur);
+      }
+
+      function triggerShake(mag, dur) {
+        state.shakeMag = Math.max(state.shakeMag, mag);
+        state.shakeTime = Math.max(state.shakeTime, dur);
+      }
+
+      function spawnParticles(x, y, color, count = 10, speed = 220, grav = 680) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const s = speed * (0.28 + Math.random() * 0.8);
+          state.particles.push({
+            x, y,
+            vx: Math.cos(a) * s,
+            vy: Math.sin(a) * s - 90,
+            r: 2.5 + Math.random() * 4,
+            color,
+            grav,
+            life: 0.4 + Math.random() * 0.4,
+            maxLife: 0.8
+          });
+        }
+      }
+
+      function spawnPopup(x, y, text, color = '#fde047', life = 0.95, size = 18) {
+        state.popups.push({ x, y, text, color, life, maxLife: life, size });
+      }
+
+      function randRange(a, b) {
+        return a + Math.random() * (b - a);
+      }
+
+      /* =====================================================================
+         6. GAME FLOW & CAKE / CHEF LOGIC
+      ===================================================================== */
+      function loadCake(idx) {
+        state.cakeIdx = idx;
+        state.cakeDef = CAKES[Math.min(CAKES.length - 1, idx)];
+        state.cakeProgress = 0;
+        state.bites = [];
+        hudCakeNameEl.textContent = `${state.cakeDef.emoji} ${state.cakeDef.name}`;
+        hudCakePriceEl.textContent = `¥${state.cakeDef.price.toLocaleString()}`;
+        hudCakeBarEl.style.width = '0%';
+      }
+
+      function setChefAway() {
+        const diff = getDiff();
+        const ramp = Math.min(0.45, state.cakesEaten * 0.045);
+        const dur = randRange(diff.awayMin * (1 - ramp * 0.5), diff.awayMax * (1 - ramp * 0.4));
+        state.chef.mode = 'away';
+        state.chef.timer = dur;
+        state.chef.maxTimer = dur;
+        state.chef.targetFacing = 0;
+        state.chef.speech = '';
+        state.chef.willFeint = false;
+        state.chef.willDoubleTake = false;
+        state.lastAteDuringAway = false;
+        phoneBannerEl.classList.add('hidden');
+      }
+
+      function startGame() {
+        const diff = getDiff();
+        state.phase = 'playing';
+        state.runTime = 0;
+        state.endTimer = 0;
+        state.cakesEaten = 0;
+        state.bill = 0;
+        state.newRecord = false;
+        state.dodges = 0;
+        state.timer = diff.startTime;
+        state.hp = diff.maxHp;
+        state.excuseGrace = 0;
+
+        state.isHolding = false;
+        state.activePointerId = null;
+        state.cheek = 0;
+        state.wasCheeking = false;
+        state.chompCooldown = 0;
+        state.chompPhase = 0;
+        state.creamOnFace = false;
+        state.caughtPose = false;
+        state.particles = [];
+        state.popups = [];
+        state.chef.turnCount = 0;
+        state.chef.facing = 0;
+
+        loadCake(0);
+        setChefAway();
+        // Give a friendly slightly longer first window so player immediately gets eating!
+        state.chef.timer = Math.max(2.3, state.chef.timer);
+
+        hudCakesEl.textContent = '0';
+        hudScoreEl.textContent = '¥0';
+        hudTimerEl.textContent = state.timer.toFixed(1);
+        hudTimerBoxEl.classList.remove('timer-urgent');
+        updateHpUI();
+        updateCheekUI();
+
+        startOverlay.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+        hudEl.classList.remove('hidden');
+        eatDockEl.classList.remove('hidden');
+      }
+
+      function updateCheekUI() {
+        const pct = Math.round(state.cheek * 100);
+        cheekBarEl.style.width = `${pct}%`;
+
+        btnEat.classList.remove('eating', 'chewing', 'danger');
+        if (state.cheek <= SAFE_CHEEK_LIMIT && !state.isHolding) {
+          cheekBarEl.style.backgroundColor = '#34d399';
+          cheekStateEl.textContent = 'すまし顔';
+          cheekStateEl.className = 'text-[10px] font-black text-emerald-700 whitespace-nowrap w-[52px] text-right';
+        } else if (state.cheek < 0.65) {
+          cheekBarEl.style.backgroundColor = '#fbbf24';
+          cheekStateEl.textContent = 'モグモグ';
+          cheekStateEl.className = 'text-[10px] font-black text-amber-700 whitespace-nowrap w-[52px] text-right';
+        } else {
+          cheekBarEl.style.backgroundColor = '#f43f5e';
+          cheekStateEl.textContent = 'パンパン!!';
+          cheekStateEl.className = 'text-[10px] font-black text-rose-600 whitespace-nowrap w-[52px] text-right';
+        }
+
+        if (state.isHolding) {
+          btnEat.classList.add('eating');
+          eatMainEl.textContent = 'モグモグモグ！！🍰';
+          eatSubEl.textContent = state.cheek > 0.72 ? '⚠️ ほっぺパンパン！早めに離せ！' : '離すとゴックンするよ！';
+        } else if (state.cheek > SAFE_CHEEK_LIMIT) {
+          btnEat.classList.add('chewing');
+          eatMainEl.textContent = 'んぐっ…ゴックン中…';
+          eatSubEl.textContent = '早く飲み込め…！';
+        } else if (state.chef.mode === 'look') {
+          btnEat.classList.add('danger');
+          eatMainEl.textContent = '（…じっと待機中…）';
+          eatSubEl.textContent = 'いま動いたらアウト！';
+        } else {
+          eatMainEl.textContent = '長押しでつまみ食い！';
+          eatSubEl.textContent = '離してゴックン＆すまし顔！';
+        }
+      }
+
+      function handleCaught(reason) {
+        if (state.phase !== 'playing') return;
+        if (state.excuseGrace > 0) return;
+
+        if (state.hp > 1) {
+          // Bluff once in Normal mode!
+          state.hp -= 1;
+          state.excuseGrace = 2.0;
+          state.cheek = 0;
+          state.isHolding = false;
+          state.creamOnFace = false;
+          updateHpUI();
+          triggerShake(7, 0.22);
+          sfx.playWarn();
+          spawnPopup(0, -145, '「おい口にクリームが…」', '#fde047', 1.15, 16);
+          spawnPopup(0, -95, '「あ、汗です！！😅」', '#6ee7b7', 1.25, 17);
+          setChefAway();
+          return;
+        }
+
+        state.phase = 'caught';
+        state.failKind = 'caught';
+        state.failDetail = reason;
+        state.endTimer = 0;
+        state.isHolding = false;
+        state.caughtPose = true;
+        state.creamOnFace = true;
+        state.chef.mode = 'angry';
+        state.chef.facing = 1;
+        state.chef.targetFacing = 1;
+        state.chef.speech = 'こらァァァ！！💢';
+        state.chef.speechColor = '#ff4d6d';
+        phoneBannerEl.classList.add('hidden');
+        eatDockEl.classList.add('hidden');
+        triggerShake(14, 0.38);
+        sfx.playCaught();
+
+        finalizeScore();
+      }
+
+      function handleTimeout() {
+        if (state.phase !== 'playing') return;
+        state.phase = 'caught';
+        state.failKind = 'timeout';
+        state.failDetail = '閉店時間になって厨房から追い出された…お腹ペコペコ！';
+        state.endTimer = 0;
+        state.isHolding = false;
+        phoneBannerEl.classList.add('hidden');
+        eatDockEl.classList.add('hidden');
+        sfx.playTimeout();
+        spawnPopup(0, -110, '🔔 閉店ガラガラ！', '#fde047', 1.3, 22);
+
+        finalizeScore();
+      }
+
+      function finalizeScore() {
+        // Add partial bite value of current cake too
+        const partial = Math.round((state.cakeDef.price * state.cakeProgress) / 100) * 100;
+        state.bill += partial;
+        if (state.bill > state.bestBill) {
+          state.bestBill = state.bill;
+          state.newRecord = true;
+          saveBest();
+        }
+      }
+
+      function openGameOver() {
+        state.phase = 'gameover';
+        hudEl.classList.add('hidden');
+        eatDockEl.classList.add('hidden');
+        const diff = getDiff();
+
+        goTagEl.textContent = state.failKind === 'caught'
+          ? `💢 現行犯逮捕！（${diff.label}）`
+          : `🔔 タイムアップ！（${diff.label}）`;
+        goRankEl.textContent = getRank(state.bill);
+        goReasonEl.textContent = state.failDetail;
+        goBillEl.textContent = `¥${state.bill.toLocaleString()}`;
+        goCakesEl.textContent = String(state.cakesEaten);
+        goDodgesEl.textContent = String(state.dodges);
+        goBestEl.textContent = `¥${state.bestBill.toLocaleString()}`;
+        goNewRecordEl.classList.toggle('hidden', !state.newRecord);
+        setDifficulty(state.diffId);
+        gameoverOverlay.classList.remove('hidden');
+      }
+
+      /* =====================================================================
+         7. UPDATE LOOP
+      ===================================================================== */
+      function updateChef(dt) {
+        const c = state.chef;
+        const diff = getDiff();
+        c.timer -= dt;
+        c.whiskPhase += dt * (c.mode === 'away' ? 14 : 0);
+
+        // Smooth head/body facing interpolation
+        const turnSpd = c.mode === 'look' ? 22 : (c.mode === 'warn' ? 14 : 10);
+        c.facing += (c.targetFacing - c.facing) * Math.min(1, dt * turnSpd);
+
+        if (c.mode === 'away' && c.timer <= 0) {
+          c.turnCount += 1;
+          // Chance for phone notification gimmick after first turn!
+          if (c.turnCount >= 2 && Math.random() < diff.phoneChance) {
+            c.mode = 'phone';
+            c.timer = randRange(1.05, 1.55);
+            c.targetFacing = 0.22;
+            c.phoneStare = Math.random() < 0.45; // Sometimes checks phone then whips around!
+            c.speech = '📱 おっ？';
+            c.speechColor = '#bae6fd';
+            phoneBannerEl.textContent = '📱 ピコン♪（スマホだ…！）';
+            phoneBannerEl.classList.remove('hidden');
+            sfx.playPhone();
+            return;
+          }
+
+          // Standard warn telegraph (might be a sneaky feint!)
+          c.mode = 'warn';
+          const ramp = Math.min(0.32, state.cakesEaten * 0.035);
+          c.timer = randRange(diff.warnMin * (1 - ramp), diff.warnMax * (1 - ramp));
+          c.maxTimer = c.timer;
+          c.targetFacing = 0.34;
+          c.willFeint = c.turnCount >= 2 && Math.random() < diff.feintChance;
+          c.speech = '…ん？';
+          c.speechColor = '#fef08a';
+          sfx.playWarn();
+        } else if (c.mode === 'phone' && c.timer <= 0) {
+          phoneBannerEl.classList.add('hidden');
+          if (c.phoneStare) {
+            // Sudden short warn then turn!
+            c.mode = 'warn';
+            c.timer = Math.max(0.38, diff.warnMin * 0.78);
+            c.targetFacing = 0.36;
+            c.willFeint = false;
+            c.speech = 'ついでに…！';
+            c.speechColor = '#fda4af';
+            sfx.playWarn();
+          } else {
+            // Goes right back to baking!
+            c.mode = 'feint';
+            c.timer = 0.45;
+            c.targetFacing = 0;
+            c.speech = '迷惑メールか♪';
+            c.speechColor = '#d1fae5';
+          }
+        } else if (c.mode === 'warn' && c.timer <= 0) {
+          if (c.willFeint) {
+            c.mode = 'feint';
+            c.timer = 0.55;
+            c.targetFacing = 0;
+            c.speech = '気のせいか♪';
+            c.speechColor = '#a7f3d0';
+            spawnPopup(0, -175, 'フェイント！💦', '#6ee7b7', 0.75, 16);
+          } else {
+            // TURN AROUND AND STARE!
+            c.mode = 'look';
+            c.timer = randRange(diff.lookMin, diff.lookMax);
+            c.targetFacing = 1;
+            c.willDoubleTake = state.cakesEaten >= 1 && Math.random() < diff.doubleTakeChance;
+            c.speech = 'ジロッ…👀';
+            c.speechColor = '#fda4af';
+            sfx.playTurn();
+          }
+        } else if (c.mode === 'feint' && c.timer <= 0) {
+          setChefAway();
+        } else if (c.mode === 'look') {
+          // Once head is mostly turned, inspect the player!
+          if (c.facing > 0.76) {
+            if (state.isHolding) {
+              handleCaught('ケーキにかじりついた瞬間を目撃された！');
+              return;
+            }
+            if (state.cheek > SAFE_CHEEK_LIMIT) {
+              handleCaught('ほっぺパンパンでモグモグ中に目が合った！');
+              return;
+            }
+          }
+          if (c.timer <= 0) {
+            // Successfully survived a stare!
+            if (state.lastAteDuringAway) {
+              state.dodges += 1;
+              state.timer = Math.min(35, state.timer + 0.6);
+              sfx.playDodge();
+              spawnPopup(0, -82, '😎 セーフ！ +0.6s', '#6ee7b7', 0.75, 16);
+            }
+            if (c.willDoubleTake) {
+              c.mode = 'double_prep';
+              c.timer = randRange(0.46, 0.72);
+              c.targetFacing = 0.12;
+              c.willDoubleTake = false;
+              c.speech = 'よし…';
+              c.speechColor = '#fef3c7';
+            } else {
+              setChefAway();
+            }
+          }
+        } else if (c.mode === 'double_prep' && c.timer <= 0) {
+          // SNEAKY DOUBLE TAKE!
+          c.mode = 'look';
+          c.timer = randRange(0.65, 1.0);
+          c.targetFacing = 1;
+          c.speech = 'と思ったらジロッ!!';
+          c.speechColor = '#ff4d6d';
+          sfx.playTurn();
+          spawnPopup(0, -185, '⚡ 二度見！！', '#ff8fab', 0.8, 17);
+        }
+      }
+
+      function update(dt) {
+        state.time += dt;
+
+        if (state.shakeTime > 0) {
+          state.shakeTime = Math.max(0, state.shakeTime - dt);
+          if (state.shakeTime === 0) state.shakeMag = 0;
+        }
+
+        // Particles & popups animate even when caught
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.life -= dt;
+          if (p.life <= 0) { state.particles.splice(i, 1); continue; }
+          p.vy += p.grav * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+        }
+        for (let i = state.popups.length - 1; i >= 0; i--) {
+          const pop = state.popups[i];
+          pop.life -= dt;
+          pop.y -= 38 * dt;
+          if (pop.life <= 0) state.popups.splice(i, 1);
+        }
+
+        // Start screen gentle idle animation
+        if (state.phase === 'start') {
+          state.chef.whiskPhase += dt * 10;
+          state.chef.facing = Math.sin(state.time * 1.1) > 0.7 ? 0.28 : 0;
+          return;
+        }
+
+        if (state.phase === 'caught') {
+          state.endTimer += dt;
+          if (state.endTimer >= 1.35) {
+            openGameOver();
+          }
+          return;
+        }
+
+        if (state.phase !== 'playing') return;
+
+        const diff = getDiff();
+        state.runTime += dt;
+        if (state.excuseGrace > 0) state.excuseGrace = Math.max(0, state.excuseGrace - dt);
+
+        // Countdown timer
+        state.timer = Math.max(0, state.timer - dt);
+        hudTimerEl.textContent = state.timer.toFixed(1);
+        hudTimerBoxEl.classList.toggle('timer-urgent', state.timer <= 5.0);
+        if (state.timer <= 0) {
+          handleTimeout();
+          return;
+        }
+
+        // Eating & cheek fullness dynamics
+        if (state.isHolding) {
+          state.lastAteDuringAway = true;
+          state.chompPhase += dt * 26;
+          // Eating slows down slightly if cheeks are completely stuffed!
+          const stuffSlow = state.cheek > 0.88 ? 0.58 : 1.0;
+          const prevProg = state.cakeProgress;
+          state.cakeProgress += (diff.eatRate * stuffSlow / state.cakeDef.hp) * dt;
+          state.cheek = Math.min(1.0, state.cheek + diff.cheekFillRate * dt);
+          state.wasCheeking = true;
+
+          // Chomp sound & flying crumbs
+          state.chompCooldown -= dt;
+          if (state.chompCooldown <= 0) {
+            state.chompCooldown = 0.13;
+            sfx.playChomp(state.cheek);
+            spawnParticles(randRange(-32, 32), 26, state.cakeDef.top, 4, 150, 580);
+            spawnParticles(randRange(-28, 28), 32, state.cakeDef.body, 3, 130, 560);
+            if (Math.random() < 0.35) {
+              spawnParticles(randRange(-18, 18), 22, state.cakeDef.berry, 3, 170, 540);
+            }
+          }
+
+          // Add visual bite notch every ~8% eaten
+          const biteCount = Math.floor(state.cakeProgress * 13);
+          while (state.bites.length < biteCount) {
+            state.bites.push({
+              x: randRange(-48, 48),
+              y: randRange(-14, 14) - (state.cakeDef.tiers - 1) * 10 * Math.random(),
+              r: randRange(13, 21)
+            });
+          }
+
+          // Update live displayed bill
+          const partial = Math.round((state.cakeDef.price * Math.min(1, state.cakeProgress)) / 100) * 100;
+          hudScoreEl.textContent = `¥${(state.bill + partial).toLocaleString()}`;
+          hudCakeBarEl.style.width = `${Math.min(100, state.cakeProgress * 100)}%`;
+
+          // Cake finished!
+          if (prevProg < 1 && state.cakeProgress >= 1) {
+            state.bill += state.cakeDef.price;
+            state.cakesEaten += 1;
+            const bonus = Math.max(4.8, diff.cakeBonusTime - Math.floor(state.cakesEaten / 3) * 0.65);
+            state.timer = Math.min(35, state.timer + bonus);
+            hudCakesEl.textContent = String(state.cakesEaten);
+            hudScoreEl.textContent = `¥${state.bill.toLocaleString()}`;
+            sfx.playCakeClear();
+            triggerShake(5, 0.16);
+            spawnParticles(0, 12, '#fde047', 18, 250, 420);
+            spawnParticles(0, 12, '#fb7185', 14, 230, 420);
+            spawnPopup(0, -18, `🍰 完食！ +${bonus.toFixed(1)}s`, '#fde047', 1.15, 20);
+            loadCake(state.cakeIdx + 1);
+          }
+        } else {
+          // Swallowing! Stuffed cheeks drain slower at first (gulp tension!)
+          if (state.cheek > 0) {
+            const chokeSlow = state.cheek > 0.72 ? 0.52 : (state.cheek > 0.4 ? 0.78 : 1.18);
+            state.cheek = Math.max(0, state.cheek - diff.cheekDrainRate * chokeSlow * dt);
+            state.chompPhase += dt * 18;
+            if (state.cheek <= SAFE_CHEEK_LIMIT && state.wasCheeking) {
+              state.wasCheeking = false;
+              state.cheek = 0;
+              sfx.playGulp();
+              spawnPopup(56, 78, 'ゴクッ！', '#a7f3d0', 0.55, 14);
+            }
+          }
+        }
+
+        updateChef(dt);
+        if (state.phase === 'playing') {
+          updateCheekUI();
+        }
+      }
+
+      /* =====================================================================
+         8. VECTOR DRAWING HELPERS
+      ===================================================================== */
+      function roundRect(x, y, w, h, r) {
+        const rad = Math.min(r, w * 0.5, h * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
+      }
+
+      function drawBackground() {
+        // Warm bright bakery tiles
+        const bg = ctx.createLinearGradient(0, 0, 0, viewH);
+        bg.addColorStop(0, '#fff1f5');
+        bg.addColorStop(0.55, '#ffe4ec');
+        bg.addColorStop(1, '#fecdd3');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // Soft subway tile grid
+        ctx.strokeStyle = 'rgba(159, 18, 57, 0.08)';
+        ctx.lineWidth = 1.5;
+        const tw = 48;
+        const th = 28;
+        for (let y = 0; y < viewH; y += th) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(viewW, y); ctx.stroke();
+          const shift = (Math.floor(y / th) % 2) * (tw * 0.5);
+          for (let x = -shift; x < viewW; x += tw) {
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + th); ctx.stroke();
+          }
+        }
+
+        // Red danger flash vignette when chef is staring!
+        if (state.phase === 'playing' && state.chef.facing > 0.65) {
+          const a = Math.min(0.42, (state.chef.facing - 0.65) * 1.15);
+          const vig = ctx.createRadialGradient(viewW / 2, viewH / 2, viewW * 0.2, viewW / 2, viewH / 2, Math.max(viewW, viewH) * 0.72);
+          vig.addColorStop(0, 'rgba(225, 29, 72, 0)');
+          vig.addColorStop(1, `rgba(225, 29, 72, ${a})`);
+          ctx.fillStyle = vig;
+          ctx.fillRect(0, 0, viewW, viewH);
+        }
+      }
+
+      function drawChef() {
+        const c = state.chef;
+        const f = c.facing; // 0 = back, 0.35 = side, 1 = front
+
+        ctx.save();
+        ctx.translate(0, -108);
+
+        // Slight bounce while whisking
+        const bob = c.mode === 'away' ? Math.sin(c.whiskPhase * 0.5) * 2.5 : (c.mode === 'angry' ? (Math.random() - 0.5) * 4 : 0);
+        ctx.translate(0, bob);
+
+        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        // Back kitchen counter behind player
+        roundRect(-175, 42, 350, 26, 6);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fill(); ctx.stroke();
+
+        // Mixing bowl & whisking arm when turned away
+        if (f < 0.5) {
+          const armSwing = Math.sin(c.whiskPhase) * 9;
+          ctx.fillStyle = '#94a3b8';
+          ctx.beginPath(); ctx.arc(46, 36, 18, 0, Math.PI); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fffbeb';
+          ctx.beginPath(); ctx.ellipse(46 + armSwing * 0.2, 36, 15, 5, 0, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Broad white chef torso
+        roundRect(-52, -14, 104, 72, 24);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill(); ctx.stroke();
+
+        // Red neckerchief / buttons when facing front
+        if (f > 0.45) {
+          ctx.globalAlpha = Math.min(1, (f - 0.45) / 0.35);
+          ctx.fillStyle = '#e11d48';
+          ctx.beginPath();
+          ctx.moveTo(-18, -10); ctx.lineTo(18, -10); ctx.lineTo(0, 10); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          // Double-breasted buttons
+          ctx.fillStyle = OUTLINE;
+          [[-12, 16], [12, 16], [-12, 30], [12, 30]].forEach(([bx, by]) => {
+            ctx.beginPath(); ctx.arc(bx, by, 2.8, 0, Math.PI * 2); ctx.fill();
+          });
+          ctx.globalAlpha = 1;
+        } else {
+          // Apron tie bow on the back!
+          ctx.fillStyle = '#e11d48';
+          ctx.beginPath();
+          ctx.moveTo(0, 26); ctx.lineTo(-14, 18); ctx.lineTo(-14, 34); ctx.closePath();
+          ctx.moveTo(0, 26); ctx.lineTo(14, 18); ctx.lineTo(14, 34); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        }
+
+        // Smartphone when checking notification
+        if (c.mode === 'phone') {
+          ctx.save();
+          ctx.translate(48, -6);
+          ctx.rotate(0.2);
+          roundRect(-9, -15, 18, 30, 3);
+          ctx.fillStyle = '#1e293b'; ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(-6, -11, 12, 22);
+          ctx.restore();
+        }
+
+        // Head
+        ctx.fillStyle = c.mode === 'angry' ? '#fca5a5' : '#fed7aa';
+        ctx.beginPath(); ctx.arc(0, -40, 30, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        if (f < 0.25) {
+          // Back of head (brown hair)
+          ctx.fillStyle = '#5c2c16';
+          ctx.beginPath(); ctx.arc(0, -40, 29, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          // Musical note while humming
+          if (c.mode === 'away' || c.mode === 'feint') {
+            const ny = -72 - ((state.time * 24) % 24);
+            ctx.fillStyle = '#f43f5e';
+            ctx.font = '900 18px "M PLUS Rounded 1c", sans-serif';
+            ctx.fillText('♪', 36 + Math.sin(state.time * 5) * 4, ny);
+          }
+        } else {
+          // Hair peeking on sides
+          ctx.fillStyle = '#5c2c16';
+          ctx.beginPath();
+          ctx.arc(0, -44, 30, Math.PI * 0.95, Math.PI * 2.05);
+          ctx.fill();
+
+          // Face offset for smooth 3/4 side glance during warn!
+          const fx = (1 - f) * 18;
+          ctx.save();
+          ctx.translate(fx, 0);
+
+          if (c.mode === 'angry') {
+            // Furious glowing demon eyes!
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(-10, -43, 6.5, 0, Math.PI * 2); ctx.arc(10, -43, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath(); ctx.arc(-10, -43, 2.8, 0, Math.PI * 2); ctx.arc(10, -43, 2.8, 0, Math.PI * 2); ctx.fill();
+            // Thick angry V-brows
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(-20, -54); ctx.lineTo(-4, -47);
+            ctx.moveTo(20, -54); ctx.lineTo(4, -47);
+            ctx.stroke();
+            // Shouting mouth
+            ctx.fillStyle = '#991b1b';
+            ctx.beginPath(); ctx.ellipse(0, -24, 12, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          } else if (f > 0.65) {
+            // Intense suspicious staring eyes!
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(-17, -46, 13, 6); ctx.strokeRect(-17, -46, 13, 6);
+            ctx.fillRect(4, -46, 13, 6); ctx.strokeRect(4, -46, 13, 6);
+            ctx.fillStyle = OUTLINE;
+            ctx.beginPath(); ctx.arc(-10.5, -43, 2.2, 0, Math.PI * 2); ctx.arc(10.5, -43, 2.2, 0, Math.PI * 2); ctx.fill();
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.moveTo(-19, -50); ctx.lineTo(-4, -49);
+            ctx.moveTo(19, -50); ctx.lineTo(4, -49);
+            ctx.stroke();
+          } else {
+            // Side glance eye
+            ctx.fillStyle = OUTLINE;
+            ctx.beginPath(); ctx.arc(-6, -42, 3, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // Magnificent curled French mustache!
+          ctx.fillStyle = '#4a2010';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(0, -32);
+          ctx.bezierCurveTo(-10, -38, -22, -26, -24, -34);
+          ctx.bezierCurveTo(-24, -22, -8, -24, 0, -29);
+          ctx.bezierCurveTo(8, -24, 24, -22, 24, -34);
+          ctx.bezierCurveTo(22, -26, 10, -38, 0, -32);
+          ctx.fill(); ctx.stroke();
+
+          ctx.restore();
+        }
+
+        // Tall puffy iconic toque (chef hat)
+        ctx.fillStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        roundRect(-27, -76, 54, 18, 5);
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(-18, -82, 16, 0, Math.PI * 2);
+        ctx.arc(0, -90, 19, 0, Math.PI * 2);
+        ctx.arc(18, -82, 16, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        // Clean inner fill to erase puff seams
+        ctx.beginPath();
+        ctx.arc(-16, -81, 13, 0, Math.PI * 2);
+        ctx.arc(0, -88, 16, 0, Math.PI * 2);
+        ctx.arc(16, -81, 13, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Speech bubble ("…ん？", "ジロッ…", "こらァァァ！！")
+        if (c.speech) {
+          ctx.save();
+          ctx.font = '900 17px "M PLUS Rounded 1c", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 4.5;
+          ctx.strokeStyle = OUTLINE;
+          ctx.strokeText(c.speech, 0, -118);
+          ctx.fillStyle = c.speechColor;
+          ctx.fillText(c.speech, 0, -118);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function drawCake() {
+        const d = state.cakeDef;
+        ctx.save();
+        ctx.translate(0, 36);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineJoin = 'round';
+
+        // Golden cake stand plate
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath(); ctx.ellipse(0, 14, 72, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.ellipse(0, 11, 62, 10, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Draw cake tiers (shrinks smoothly as eaten!)
+        const remain = Math.max(0.05, 1 - state.cakeProgress * 0.82);
+        ctx.save();
+        ctx.translate(0, 10);
+        const wobble = state.isHolding ? Math.sin(state.chompPhase * 1.4) * 0.04 : 0;
+        ctx.rotate(wobble);
+
+        for (let t = 0; t < d.tiers; t++) {
+          const tw = (106 - t * 24) * (0.45 + remain * 0.55);
+          const th = 36 - t * 4;
+          const ty = -th * (t + 1) + t * 4;
+
+          roundRect(-tw * 0.5, ty, tw, th, 8);
+          ctx.fillStyle = d.body; ctx.fill(); ctx.stroke();
+
+          // Cream/jam stripe
+          ctx.fillStyle = d.stripe;
+          ctx.fillRect(-tw * 0.46, ty + th * 0.44, tw * 0.92, th * 0.22);
+
+          // Top frosting
+          ctx.fillStyle = d.top;
+          ctx.beginPath(); ctx.ellipse(0, ty + 2, tw * 0.49, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+          // Top berries / ornaments
+          const berries = Math.max(1, Math.round((5 - t) * remain));
+          for (let b = 0; b < berries; b++) {
+            const u = berries === 1 ? 0 : (b / (berries - 1) - 0.5) * 2;
+            ctx.fillStyle = d.berry;
+            ctx.beginPath(); ctx.arc(u * (tw * 0.34), ty - 4, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          }
+        }
+
+        // Visual bite notches (chomped out in background table color)
+        if (state.bites.length > 0 && state.cakeProgress > 0.08) {
+          ctx.fillStyle = '#fef3c7';
+          for (const bt of state.bites) {
+            ctx.beginPath(); ctx.arc(bt.x * remain, bt.y - 8, bt.r * 0.55, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        ctx.restore();
+        ctx.restore();
+      }
+
+      function drawPlayer() {
+        const eating = state.isHolding;
+        const chewing = !eating && state.cheek > SAFE_CHEEK_LIMIT;
+        const puff = state.cheek * 12; // Huge hilarious chipmunk cheeks!
+
+        ctx.save();
+        ctx.translate(0, 128);
+
+        // Lean eagerly toward the cake while eating!
+        const leanY = eating ? -22 + Math.sin(state.chompPhase) * 5 : (chewing ? Math.sin(state.chompPhase) * 2 : 0);
+        const leanX = eating ? Math.cos(state.chompPhase * 0.5) * 4 : 0;
+        ctx.translate(leanX, leanY);
+
+        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        // Shoulders (cute pink/white apron)
+        roundRect(-48, 8, 96, 56, 22);
+        ctx.fillStyle = '#fb7185'; ctx.fill(); ctx.stroke();
+        roundRect(-24, 12, 48, 52, 8);
+        ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.stroke();
+
+        // Grabbing hands while eating
+        if (eating) {
+          const hBob = Math.sin(state.chompPhase) * 6;
+          ctx.fillStyle = '#fed7aa';
+          ctx.beginPath(); ctx.arc(-44, -22 + hBob, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(44, -22 - hBob, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+
+        // Head (expands outward with chipmunk cheeks!)
+        const faceColor = state.caughtPose ? '#dbeafe' : (state.cheek > 0.78 ? '#fecaca' : '#fed7aa');
+        ctx.fillStyle = faceColor;
+        ctx.beginPath();
+        ctx.ellipse(0, -18, 34 + puff * 0.35, 31, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+
+        // Extra puffy chipmunk cheek bulges!
+        if (state.cheek > 0.15) {
+          ctx.fillStyle = state.cheek > 0.75 ? '#fda4af' : '#fed7aa';
+          ctx.beginPath(); ctx.arc(-28 - puff * 0.3, -10, 10 + puff * 0.75, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(28 + puff * 0.3, -10, 10 + puff * 0.75, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+
+        // Cute fluffy hair bangs & tiny mini-cap
+        ctx.fillStyle = '#3b1d14';
+        ctx.beginPath();
+        ctx.arc(0, -24, 34, Math.PI * 0.96, Math.PI * 2.04);
+        ctx.lineTo(18, -32); ctx.lineTo(6, -38); ctx.lineTo(-4, -30); ctx.lineTo(-18, -38);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Whipped cream smudge on face when eating or caught!
+        if (eating || state.creamOnFace || state.cheek > 0.5) {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(16, -6, 5.5, 0, Math.PI * 2);
+          ctx.arc(-19, -4, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Expressive comic face!
+        if (state.caughtPose) {
+          // Popped-out horrified eyes!
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(-12, -22, 8, 0, Math.PI * 2); ctx.arc(12, -22, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = OUTLINE;
+          ctx.beginPath(); ctx.arc(-12, -22, 2.2, 0, Math.PI * 2); ctx.arc(12, -22, 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#e11d48';
+          ctx.beginPath(); ctx.ellipse(0, -4, 10, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (eating) {
+          // Blissful greedy >_< eyes & huge chomping mouth!
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-18, -26); ctx.lineTo(-10, -22); ctx.lineTo(-18, -18);
+          ctx.moveTo(18, -26); ctx.lineTo(10, -22); ctx.lineTo(18, -18);
+          ctx.stroke();
+          const mouthH = 5 + Math.abs(Math.sin(state.chompPhase)) * 10;
+          ctx.fillStyle = '#e11d48';
+          ctx.beginPath(); ctx.ellipse(0, -6, 13, mouthH, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (chewing) {
+          // Nervous sweating eyes while desperately swallowing!
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(-12, -22, 6, 0, Math.PI * 2); ctx.arc(12, -22, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = OUTLINE;
+          ctx.beginPath(); ctx.arc(-12, -24, 2.4, 0, Math.PI * 2); ctx.arc(12, -24, 2.4, 0, Math.PI * 2); ctx.fill();
+          // Wavy clamped mouth
+          const w = Math.sin(state.chompPhase) * 2.5;
+          ctx.beginPath(); ctx.moveTo(-8, -6 + w); ctx.quadraticCurveTo(0, -10 - w, 8, -6 + w); ctx.stroke();
+          // Big sweat drop
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.arc(32, -32, 4.5, 0, Math.PI * 2); ctx.fill();
+        } else {
+          // Innocent whistling poker face! ("Nothing to see here~")
+          ctx.fillStyle = OUTLINE;
+          ctx.beginPath(); ctx.arc(-10, -22, 3.2, 0, Math.PI * 2); ctx.arc(14, -22, 3.2, 0, Math.PI * 2); ctx.fill();
+          // Rosy innocent cheeks
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.28)';
+          ctx.beginPath(); ctx.ellipse(-18, -14, 5, 3, 0, 0, Math.PI * 2); ctx.ellipse(20, -14, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
+          // Tiny whistling 'o' mouth
+          ctx.strokeStyle = OUTLINE;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.arc(2, -8, 2.6, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function render() {
+        const isEmbed = document.documentElement.classList.contains('in-embed');
+        const bottomReserve = isEmbed ? 185 : 120;
+        const scale = Math.min(viewW / 380, (viewH - bottomReserve - 85) / 410, 1.25);
+        const cx = viewW * 0.5;
+        const cy = (viewH - bottomReserve) * 0.5 + 48;
+
+        let sx = 0;
+        let sy = 0;
+        if (state.shakeTime > 0) {
+          sx = (Math.random() - 0.5) * state.shakeMag * 2;
+          sy = (Math.random() - 0.5) * state.shakeMag * 2;
+        }
+
+        ctx.save();
+        ctx.translate(sx, sy);
+
+        drawBackground();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+
+        // 1. Patissier in the back
+        drawChef();
+
+        // 2. Foreground wooden prep table holding the cake
+        roundRect(-210, 34, 420, 42, 10);
+        ctx.fillStyle = '#fde68a';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = OUTLINE;
+        ctx.stroke();
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(-208, 62, 416, 12);
+
+        // 3. Target Luxury Cake
+        drawCake();
+
+        // 4. Red spotlight cone when chef is staring!
+        if (state.chef.facing > 0.72) {
+          ctx.save();
+          ctx.fillStyle = state.caughtPose ? 'rgba(225, 29, 72, 0.28)' : 'rgba(225, 29, 72, 0.12)';
+          ctx.beginPath();
+          ctx.moveTo(0, -148);
+          ctx.lineTo(-140, 190);
+          ctx.lineTo(140, 190);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 5. Player foreground character
+        drawPlayer();
+
+        // 6. Particles (crumbs & confetti)
+        for (const p of state.particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        // 7. Floating comic popups
+        for (const pop of state.popups) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, (pop.life / pop.maxLife) * 1.4));
+          ctx.font = `900 ${pop.size}px "M PLUS Rounded 1c", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 4.5;
+          ctx.strokeStyle = OUTLINE;
+          ctx.strokeText(pop.text, pop.x, pop.y);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, pop.x, pop.y);
+          ctx.restore();
+        }
+
+        ctx.restore();
+        ctx.restore();
+      }
+
+      /* =====================================================================
+         9. INPUT, RESIZE & CLIPBOARD SHARE
+      ===================================================================== */
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        canvas.width = Math.round(viewW * dpr);
+        canvas.height = Math.round(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function beginEat(pid) {
+        if (state.phase !== 'playing') return;
+        state.isHolding = true;
+        state.activePointerId = pid;
+      }
+
+      function endEat(pid) {
+        if (state.activePointerId === pid) {
+          state.isHolding = false;
+          state.activePointerId = null;
+        }
+      }
+
+      function bindEatTarget(el) {
+        el.addEventListener('pointerdown', (e) => {
+          if (state.phase !== 'playing') return;
+          e.preventDefault();
+          sfx.init();
+          beginEat(e.pointerId);
+          try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+        el.addEventListener('pointerup', (e) => endEat(e.pointerId));
+        el.addEventListener('pointercancel', (e) => endEat(e.pointerId));
+      }
+
+      bindEatTarget(btnEat);
+      bindEatTarget(canvas);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.code === 'Enter') {
+          if (e.repeat) return;
+          e.preventDefault();
+          sfx.init();
+          if (state.phase === 'start' || state.phase === 'gameover') startGame();
+          else beginEat('key');
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' || e.code === 'Enter') endEat('key');
+      });
+
+      btnStart.addEventListener('click', (e) => { e.stopPropagation(); sfx.init(); startGame(); });
+      btnRetry.addEventListener('click', (e) => { e.stopPropagation(); sfx.init(); startGame(); });
+      btnSound.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const on = sfx.toggle();
+        soundIconEl.textContent = on ? '🔊' : '🔇';
+      });
+      diffButtons.forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          sfx.init();
+          setDifficulty(btn.dataset.diff);
+        });
+      });
+
+      btnShare.addEventListener('click', () => {
+        const diff = getDiff();
+        const rank = getRank(state.bill);
+        const isPublic = /^https?:\/\//i.test(location.href) && !/usercontent\.goog|googleusercontent/i.test(location.hostname);
+        const urlLine = isPublic ? `\n${location.href}` : '';
+        const text = `🍰 コソコソ！つまみ食いチャレンジ（${diff.label}${diff.emoji}）\n💸 つまみ食い被害額：¥${state.bill.toLocaleString()}（完食${state.cakesEaten}個）\n称号「${rank}」\n${state.failKind === 'caught' ? '💢 ' : '🔔 '}${state.failDetail}${urlLine}`;
+
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('📋 コピーしたよ！LINEに貼ってね');
+        } catch (_) {
+          showToast('コピーできませんでした');
+        }
+      });
+
+      window.addEventListener('resize', resize);
+
+      /* =====================================================================
+         10. BOOTSTRAP
+      ===================================================================== */
+      let lastTs = 0;
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.033, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      window.onload = () => {
+        resize();
+        setDifficulty('hard');
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
