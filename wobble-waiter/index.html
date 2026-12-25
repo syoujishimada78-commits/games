@@ -1,0 +1,2826 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>グラグラ！千鳥足ウェイター</title>
+  <meta name="description" content="ケーキとお酒の山をお盆で運べ！加速で傾く激ムズ物理バランス配達ゲーム🍰🥂" />
+  <meta property="og:title" content="グラグラ！千鳥足ウェイター" />
+  <meta property="og:description" content="ケーキとお酒の山をお盆で運べ！加速で傾く激ムズ物理バランス配達ゲーム🍰🥂" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ja_JP" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="theme-color" content="#1e1538" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&display=swap" rel="stylesheet" />
+  <!-- Tone.js for procedural comedy sound effects -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a1130;
+      font-family: "M PLUS Rounded 1c", system-ui, -apple-system, sans-serif;
+      color: #fff8f0;
+      touch-action: none;
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1a1130;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Comic-styled crisp UI cards */
+    .comic-pill {
+      background: rgba(28, 16, 50, 0.86);
+      border: 2px solid #ffe4b5;
+      box-shadow: 0 4px 0 rgba(14, 6, 28, 0.9), 0 8px 18px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .comic-card {
+      background: linear-gradient(180deg, rgba(40, 22, 70, 0.95) 0%, rgba(22, 11, 42, 0.97) 100%);
+      border: 3px solid #ffe0a3;
+      box-shadow: 0 8px 0 #120722, 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Punchy arcade buttons */
+    .btn-pop {
+      background: linear-gradient(180deg, #ffe66d 0%, #ffb703 55%, #fb8500 100%);
+      color: #26101c;
+      border: 2.5px solid #fff8d6;
+      box-shadow: 0 6px 0 #9e3d00, 0 12px 24px rgba(251, 133, 0, 0.4);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.1s ease;
+      cursor: pointer;
+    }
+    .btn-pop:hover { filter: brightness(1.06); }
+    .btn-pop:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #9e3d00, 0 4px 10px rgba(251, 133, 0, 0.25);
+    }
+
+    .btn-sub {
+      background: linear-gradient(180deg, #ff6b8b 0%, #e11d48 100%);
+      color: #fff;
+      border: 2px solid #ffd6e0;
+      box-shadow: 0 5px 0 #881337, 0 10px 20px rgba(225, 29, 72, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      cursor: pointer;
+    }
+    .btn-sub:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #881337;
+    }
+
+    .btn-dark {
+      background: rgba(34, 20, 62, 0.9);
+      color: #fff2e2;
+      border: 2px solid rgba(255, 224, 163, 0.65);
+      box-shadow: 0 4px 0 rgba(12, 5, 24, 0.9);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      cursor: pointer;
+    }
+    .btn-dark:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(12, 5, 24, 0.9);
+    }
+
+    /* Difficulty selector */
+    .diff-track {
+      background: rgba(12, 6, 24, 0.8);
+      border: 2px solid rgba(255, 224, 163, 0.38);
+    }
+    .diff-btn {
+      color: rgba(255, 240, 220, 0.68);
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .diff-btn.active[data-diff="normal"] {
+      background: linear-gradient(180deg, #74c69d, #2d6a4f);
+      color: #fff;
+      box-shadow: 0 3px 0 #1b4332;
+    }
+    .diff-btn.active[data-diff="hard"] {
+      background: linear-gradient(180deg, #ff758f, #d90429);
+      color: #fff;
+      box-shadow: 0 3px 0 #780016;
+    }
+    .diff-btn.active[data-diff="extreme"] {
+      background: linear-gradient(180deg, #c77dff, #7b2cbf);
+      color: #fff;
+      box-shadow: 0 3px 0 #3c096c;
+    }
+
+    /* On-screen ergonomic Left/Right thumb pads (bottom-center kept completely empty!) */
+    #touch-controls {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: max(1rem, calc(0.5rem + env(safe-area-inset-bottom)));
+      padding: 0 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    /* Extra lift when previewed inside Gemini mobile app so bottom buttons stay far from Gemini FAB */
+    html.in-embed #touch-controls {
+      bottom: max(4.9rem, calc(3.6rem + env(safe-area-inset-bottom)));
+    }
+
+    .thumb-pad {
+      pointer-events: auto;
+      width: 34%;
+      max-width: 146px;
+      min-width: 102px;
+      height: 70px;
+      border-radius: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(28, 16, 52, 0.62);
+      border: 2.5px solid rgba(255, 232, 180, 0.58);
+      box-shadow: 0 5px 0 rgba(12, 5, 24, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      color: #fff5e4;
+      transition: transform 0.06s ease, background 0.06s ease, border-color 0.06s ease, box-shadow 0.06s ease;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .thumb-pad.pressed-left {
+      transform: translateY(4px) scale(0.97);
+      background: rgba(56, 189, 248, 0.52);
+      border-color: #e0f2fe;
+      box-shadow: 0 1px 0 rgba(12, 5, 24, 0.8), 0 0 22px rgba(56, 189, 248, 0.55);
+    }
+
+    .thumb-pad.pressed-right {
+      transform: translateY(4px) scale(0.97);
+      background: rgba(251, 146, 60, 0.62);
+      border-color: #fef3c7;
+      box-shadow: 0 1px 0 rgba(12, 5, 24, 0.8), 0 0 22px rgba(251, 146, 60, 0.6);
+    }
+
+    /* Timer danger pulse */
+    @keyframes timerPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.09); }
+    }
+    .timer-urgent {
+      border-color: #ff4d6d !important;
+      color: #ffccd5 !important;
+      background: rgba(136, 19, 55, 0.92) !important;
+      animation: timerPulse 0.42s ease-in-out infinite;
+    }
+
+    /* Wind warning blink */
+    @keyframes windFlash {
+      0%, 100% { opacity: 1; transform: translateX(-50%) scale(1); }
+      50% { opacity: 0.78; transform: translateX(-50%) scale(1.05); }
+    }
+    .wind-banner {
+      animation: windFlash 0.38s ease-in-out infinite;
+    }
+
+    /* Toast */
+    #toast {
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #toast.hide {
+      opacity: 0;
+      transform: translate(-50%, -10px) scale(0.94);
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    /* Title text outline */
+    .title-stroke {
+      text-shadow:
+        0 4px 0 #2b0f3a,
+        0 8px 0 rgba(15, 5, 26, 0.6),
+        -2px -2px 0 #2b0f3a,
+        2px -2px 0 #2b0f3a,
+        -2px 2px 0 #2b0f3a,
+        2px 2px 0 #2b0f3a;
+    }
+
+    /* Overlay container lift when embedded */
+    .overlay-wrap {
+      padding: max(1rem, env(safe-area-inset-top)) 0.9rem max(1.2rem, env(safe-area-inset-bottom));
+      overflow-y: auto;
+    }
+    html.in-embed .overlay-wrap {
+      padding-bottom: max(5.2rem, calc(4rem + env(safe-area-inset-bottom)));
+    }
+  </style>
+
+  <script>
+    // Detect Gemini preview / iframe embed to add extra bottom clearance
+    try {
+      const h = location.hostname || '';
+      const isEmbed = window.self !== window.top || location.protocol !== 'https:' || /usercontent\.goog|googleusercontent|gemini\.google\.com/i.test(h);
+      if (isEmbed) document.documentElement.classList.add('in-embed');
+    } catch (_) {
+      document.documentElement.classList.add('in-embed');
+    }
+  </script>
+</head>
+<body>
+  <div id="game-wrap">
+    <!-- Fullscreen Responsive Game Canvas -->
+    <canvas id="game-canvas" aria-label="グラグラ！千鳥足ウェイター ゲーム画面"></canvas>
+
+    <!-- Top HUD -->
+    <header id="hud" class="hidden absolute top-0 left-0 right-0 z-10 pointer-events-none px-2.5 sm:px-4" style="padding-top: max(0.6rem, env(safe-area-inset-top));">
+      <div class="max-w-[560px] mx-auto flex flex-col gap-1.5">
+        <div class="flex items-center justify-between gap-1.5">
+          <!-- Distance & VIP count -->
+          <div class="comic-pill rounded-2xl px-3 py-1 flex items-baseline gap-2">
+            <div>
+              <span id="hud-dist" class="text-lg sm:text-xl font-black text-amber-200 tabular-nums leading-none">0.0</span>
+              <span class="text-[11px] font-extrabold text-amber-100/80">m</span>
+            </div>
+            <span class="text-xs font-black text-rose-200 border-l border-amber-200/30 pl-2 whitespace-nowrap">VIP <span id="hud-vip" class="tabular-nums">0</span></span>
+          </div>
+
+          <!-- Delivery Timer -->
+          <div id="hud-timer-box" class="comic-pill rounded-2xl px-3.5 py-1 flex items-center gap-1">
+            <span class="text-sm">⏱</span>
+            <span id="hud-timer" class="text-lg sm:text-xl font-black text-white tabular-nums leading-none">13.0</span>
+          </div>
+
+          <!-- Stack Count & Sound Toggle -->
+          <div class="flex items-center gap-1.5">
+            <div class="comic-pill rounded-2xl px-2.5 py-1 flex items-center gap-1">
+              <span class="text-sm">🍰</span>
+              <span id="hud-stack" class="text-base sm:text-lg font-black text-amber-100 tabular-nums leading-none">3</span>
+            </div>
+            <button id="btn-sound" type="button" aria-label="サウンド切替" class="pointer-events-auto btn-dark rounded-2xl w-10 h-10 flex items-center justify-center text-base">
+              <span id="sound-icon">🔊</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Progress bar to next VIP table -->
+        <div class="flex items-center gap-2 px-1">
+          <div class="flex-1 h-2.5 rounded-full bg-black/55 border border-amber-200/45 overflow-hidden relative">
+            <div id="hud-prog" class="h-full w-0 rounded-full bg-gradient-to-r from-rose-400 via-amber-300 to-yellow-200 transition-[width] duration-75"></div>
+          </div>
+          <span id="hud-next-dist" class="text-[11px] font-black text-amber-100 drop-shadow whitespace-nowrap tabular-nums">次 35m</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Wind Gust Warning Banner -->
+    <div id="wind-banner" class="hidden wind-banner absolute left-1/2 z-15 pointer-events-none comic-pill border-cyan-300 bg-sky-950/90 rounded-full px-4 py-1 text-xs sm:text-sm font-black text-cyan-100 whitespace-nowrap" style="top: max(5.6rem, calc(5rem + env(safe-area-inset-top)));">
+      💨 強風注意！ →
+    </div>
+
+    <!-- Floating Toast -->
+    <div id="toast" class="hide absolute left-1/2 z-40 comic-pill border-amber-200 rounded-full px-4 py-1.5 text-xs sm:text-sm font-black text-amber-100 whitespace-nowrap" style="top: max(1rem, env(safe-area-inset-top));">
+      コピーしました！
+    </div>
+
+    <!-- Ergonomic Left / Right Thumb Controls (Bottom-center left empty!) -->
+    <div id="touch-controls" class="hidden" aria-label="移動操作ボタン">
+      <div id="pad-left" class="thumb-pad" role="button" aria-label="ブレーキ・後ろへ">
+        <span class="text-2xl font-black leading-none">◀</span>
+        <span class="text-[10px] font-extrabold text-amber-100/85 mt-0.5">ブレーキ / 戻す</span>
+      </div>
+      <div id="pad-right" class="thumb-pad" role="button" aria-label="ダッシュ・前へ">
+        <span class="text-2xl font-black leading-none">▶</span>
+        <span class="text-[10px] font-extrabold text-amber-100/85 mt-0.5">ダッシュ / 進む</span>
+      </div>
+    </div>
+
+    <!-- Start Overlay -->
+    <div id="start-overlay" class="overlay-wrap absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/35">
+      <div class="w-full max-w-[360px] comic-card rounded-[30px] p-5 sm:p-6 text-center">
+        <div class="inline-block px-3 py-0.5 rounded-full bg-rose-500/25 border border-rose-300/60 text-[10px] sm:text-xs font-black tracking-[0.2em] text-rose-200 mb-1.5">
+          WOBBLE DELIVERY
+        </div>
+        <h1 class="title-stroke text-3xl sm:text-[34px] font-black leading-tight text-amber-300 mb-1">
+          グラグラ！<br /><span class="text-white">千鳥足ウェイター</span>
+        </h1>
+        <p class="text-xs sm:text-sm font-bold text-amber-100/90 mt-2 mb-4 leading-relaxed">
+          ケーキとお酒の山をお盆で運べ！<br />
+          <span class="text-rose-300 font-black">1ミリでも油断すると大惨事…🍰💥</span>
+        </p>
+
+        <!-- Difficulty Selector -->
+        <div class="diff-track grid grid-cols-3 gap-1 p-1 rounded-2xl mb-1.5">
+          <button type="button" class="diff-btn rounded-xl py-1.5 text-xs font-black" data-diff="normal">ほろ酔い</button>
+          <button type="button" class="diff-btn active rounded-xl py-1.5 text-xs font-black" data-diff="hard">泥酔 🔥</button>
+          <button type="button" class="diff-btn rounded-xl py-1.5 text-xs font-black" data-diff="extreme">地獄 💀</button>
+        </div>
+        <div id="diff-desc" class="text-[11px] font-extrabold text-rose-200 mb-3 min-h-[16px]">
+          3段スタート・強風・しゃっくりあり！
+        </div>
+
+        <!-- How to play box -->
+        <div class="bg-black/35 border border-amber-200/30 rounded-2xl px-3.5 py-2.5 text-left text-[11px] sm:text-xs font-bold text-amber-50/95 space-y-1.5 mb-4">
+          <div class="flex items-center gap-2"><span class="text-base">◀▶</span><span>画面の左右を長押しで<b class="text-amber-300">加減速</b></span></div>
+          <div class="flex items-center gap-2"><span class="text-base">⚖️</span><span>傾いたら<b class="text-cyan-300">倒れる側へ走って</b>キャッチ！</span></div>
+          <div class="flex items-center gap-2"><span class="text-base">🥂</span><span><b class="text-rose-300">VIPテーブル</b>で時間回復＆さらに1段追加！</span></div>
+        </div>
+
+        <div class="text-xs font-extrabold text-amber-200/90 mb-3">
+          🏆 ベスト記録：<span id="start-best" class="text-base font-black text-amber-300 tabular-nums">0.0</span>m
+        </div>
+
+        <button id="btn-start" type="button" class="btn-pop w-full rounded-full py-3.5 text-lg font-black tracking-wider">
+          配達スタート！ 🏃💨
+        </button>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-overlay" class="hidden overlay-wrap absolute inset-0 z-30 flex flex-col items-center justify-center bg-black/55 backdrop-blur-[3px]">
+      <div class="w-full max-w-[350px] comic-card rounded-[30px] p-5 text-center">
+        <div id="go-reason-tag" class="inline-block px-3 py-0.5 rounded-full bg-rose-500/30 border border-rose-300/70 text-[11px] font-black text-rose-200 mb-1">
+          💥 大惨事！ガシャーン！
+        </div>
+        <h2 id="go-rank-title" class="title-stroke text-2xl sm:text-[26px] font-black text-amber-300 mb-1">
+          玄関で即クビ
+        </h2>
+        <p id="go-victim" class="text-[11px] sm:text-xs font-bold text-rose-100/85 mb-3">
+          プリンから崩れ落ちた…
+        </p>
+
+        <!-- Stats Panel -->
+        <div class="bg-black/40 border border-amber-200/30 rounded-2xl p-3.5 mb-3 space-y-2">
+          <div class="flex items-end justify-between border-b border-amber-200/20 pb-2">
+            <span class="text-xs font-extrabold text-amber-100/80">運んだ距離</span>
+            <div class="flex items-baseline gap-1">
+              <span id="go-dist" class="text-3xl font-black text-amber-300 tabular-nums leading-none">0.0</span>
+              <span class="text-sm font-black text-amber-200">m</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-0.5 text-center">
+            <div class="bg-white/5 rounded-xl py-1.5">
+              <div class="text-[10px] font-bold text-amber-100/70">ベスト</div>
+              <div class="text-sm font-black text-white tabular-nums"><span id="go-best">0.0</span>m</div>
+            </div>
+            <div class="bg-white/5 rounded-xl py-1.5">
+              <div class="text-[10px] font-bold text-amber-100/70">配達VIP</div>
+              <div class="text-sm font-black text-rose-200 tabular-nums"><span id="go-vip">0</span>組</div>
+            </div>
+            <div class="bg-white/5 rounded-xl py-1.5">
+              <div class="text-[10px] font-bold text-amber-100/70">最高タワー</div>
+              <div class="text-sm font-black text-cyan-200 tabular-nums"><span id="go-max-stack">3</span>段</div>
+            </div>
+          </div>
+
+          <div id="go-new-record" class="hidden py-1 rounded-full bg-amber-400/25 border border-amber-300 text-xs font-black text-amber-200">
+            🎉 NEW RECORD!!
+          </div>
+        </div>
+
+        <!-- Difficulty Switcher -->
+        <div class="diff-track grid grid-cols-3 gap-1 p-1 rounded-2xl mb-3">
+          <button type="button" class="diff-btn rounded-xl py-1 text-[11px] font-black" data-diff="normal">ほろ酔い</button>
+          <button type="button" class="diff-btn active rounded-xl py-1 text-[11px] font-black" data-diff="hard">泥酔 🔥</button>
+          <button type="button" class="diff-btn rounded-xl py-1 text-[11px] font-black" data-diff="extreme">地獄 💀</button>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col gap-2">
+          <button id="btn-retry" type="button" class="btn-pop w-full rounded-full py-3 text-base sm:text-lg font-black">
+            もう1回走る！ 🏃💨
+          </button>
+          <button id="btn-share" type="button" class="btn-sub w-full rounded-full py-2.5 text-xs sm:text-sm font-black">
+            結果をコピーして自慢する 📤
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+         1. CONSTANTS, DIFFICULTY PRESETS & STACK ITEMS
+      ===================================================================== */
+      const PX_PER_METER = 34;
+      const STORAGE_PREFIX = 'wobble_waiter_best_v1_';
+      const OUTLINE = '#1d0d2c';
+
+      const DIFFICULTIES = {
+        normal: {
+          id: 'normal',
+          label: 'ほろ酔い',
+          emoji: '🥂',
+          startItems: 2,
+          legAccel: 760,
+          brakeAccel: 940,
+          maxVx: 560,
+          minVx: -340,
+          wristK: 17.5,
+          wristDamp: 3.4,
+          gravityTopple: 6.2,
+          accelCoupling: 0.0029,
+          wristAssist: 2.0,
+          maxWorldAngle: 1.04,
+          relMult: 1.38,
+          slipGrace: 0.38,
+          startTime: 16.5,
+          vipBonusTime: 11.5,
+          vipBaseGap: 35,
+          windChance: 0.45,
+          windStrength: 1.6,
+          hiccupInterval: 0,
+          slopeAmp: 12,
+          hazardDensity: 0.65,
+          desc: '2段スタート・まずは感覚をつかもう！'
+        },
+        hard: {
+          id: 'hard',
+          label: '泥酔',
+          emoji: '🔥',
+          startItems: 3,
+          legAccel: 860,
+          brakeAccel: 1080,
+          maxVx: 660,
+          minVx: -380,
+          wristK: 14.2,
+          wristDamp: 3.0,
+          gravityTopple: 7.8,
+          accelCoupling: 0.0037,
+          wristAssist: 2.4,
+          maxWorldAngle: 0.92,
+          relMult: 1.22,
+          slipGrace: 0.30,
+          startTime: 13.5,
+          vipBonusTime: 9.8,
+          vipBaseGap: 35,
+          windChance: 0.78,
+          windStrength: 2.4,
+          hiccupInterval: 9.5,
+          slopeAmp: 20,
+          hazardDensity: 1.0,
+          desc: '3段スタート・強風・しゃっくりあり！'
+        },
+        extreme: {
+          id: 'extreme',
+          label: '地獄',
+          emoji: '💀',
+          startItems: 4,
+          legAccel: 960,
+          brakeAccel: 1240,
+          maxVx: 740,
+          minVx: -420,
+          wristK: 11.4,
+          wristDamp: 2.6,
+          gravityTopple: 9.6,
+          accelCoupling: 0.0045,
+          wristAssist: 2.8,
+          maxWorldAngle: 0.80,
+          relMult: 1.08,
+          slipGrace: 0.22,
+          startTime: 11.5,
+          vipBonusTime: 8.6,
+          vipBaseGap: 38,
+          windChance: 1.0,
+          windStrength: 3.2,
+          hiccupInterval: 5.8,
+          slopeAmp: 28,
+          hazardDensity: 1.35,
+          desc: '4段スタート・鬼の風＆連発しゃっくり！'
+        }
+      };
+
+      // Hilarious tower of sweets, drinks, and a sneaky finale cat
+      const ITEM_DEFS = [
+        { id: 'champagne', name: 'シャンパン', w: 28, h: 40, maxRel: 0.62, jiggle: 0.0, isGlass: true, splat: '#fde047', spark: '#fffbeb' },
+        { id: 'shortcake', name: 'ショートケーキ', w: 46, h: 32, maxRel: 0.68, jiggle: 0.15, isGlass: false, splat: '#fff7ed', spark: '#fb7185' },
+        { id: 'pudding', name: '特大プリン', w: 42, h: 30, maxRel: 0.60, jiggle: 1.25, isGlass: false, splat: '#fcd34d', spark: '#92400e' },
+        { id: 'cocktail', name: 'ピンクカクテル', w: 40, h: 36, maxRel: 0.56, jiggle: 0.0, isGlass: true, splat: '#fb7185', spark: '#ccfbf1' },
+        { id: 'parfait', name: 'イチゴパフェ', w: 36, h: 46, maxRel: 0.54, jiggle: 0.25, isGlass: true, splat: '#fda4af', spark: '#fff1f2' },
+        { id: 'wine', name: '赤ワインボトル', w: 24, h: 48, maxRel: 0.52, jiggle: 0.0, isGlass: true, splat: '#be123c', spark: '#4ade80' },
+        { id: 'pancake', name: '厚焼きパンケーキ', w: 50, h: 34, maxRel: 0.66, jiggle: 0.45, isGlass: false, splat: '#f59e0b', spark: '#fef08a' },
+        { id: 'beer', name: 'メガ生ビール', w: 34, h: 40, maxRel: 0.60, jiggle: 0.1, isGlass: true, splat: '#fbbf24', spark: '#ffffff' },
+        { id: 'melon', name: '高級メロン', w: 42, h: 38, maxRel: 0.55, jiggle: 0.0, isGlass: false, splat: '#86efac', spark: '#bef264' },
+        { id: 'wholecake', name: '特製ホールケーキ', w: 56, h: 40, maxRel: 0.66, jiggle: 0.15, isGlass: false, splat: '#f9a8d4', spark: '#fde68a' },
+        { id: 'icecream', name: 'トリプルアイス', w: 34, h: 44, maxRel: 0.52, jiggle: 0.35, isGlass: false, splat: '#a7f3d0', spark: '#f9a8d4' },
+        { id: 'cat', name: '看板ネコ', w: 44, h: 36, maxRel: 0.64, jiggle: 0.3, isGlass: false, splat: '#fef3c7', spark: '#fb923c' }
+      ];
+
+      const RANKS = [
+        { min: 0,   title: 'キッチンで即クビ' },
+        { min: 10,  title: 'お皿割り見習い' },
+        { min: 25,  title: 'お客の前で大惨事' },
+        { min: 50,  title: 'よろけ系アルバイト' },
+        { min: 85,  title: '奇跡の千鳥足' },
+        { min: 130, title: '伝説のバランス職人' },
+        { min: 190, title: '重力を無視する男' },
+        { min: 260, title: 'ミシュラン三ツ星（狂気）' }
+      ];
+
+      function getRankTitle(distMeters) {
+        let title = RANKS[0].title;
+        for (const r of RANKS) {
+          if (distMeters >= r.min) title = r.title;
+        }
+        return title;
+      }
+
+      /* =====================================================================
+         2. SOUND ENGINE (Tone.js procedural comedy SFX)
+      ===================================================================== */
+      class SoundFX {
+        constructor() {
+          this.enabled = true;
+          this.ready = false;
+          this.inited = false;
+        }
+
+        init() {
+          if (this.inited) {
+            try {
+              if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+                Tone.context.resume();
+              }
+            } catch (_) {}
+            return;
+          }
+          this.inited = true;
+          if (typeof Tone === 'undefined') return;
+          try {
+            Tone.start();
+            this.poly = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'triangle' },
+              envelope: { attack: 0.008, decay: 0.18, sustain: 0.05, release: 0.3 }
+            }).toDestination();
+            this.poly.volume.value = -9;
+
+            this.glass = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'sine' },
+              envelope: { attack: 0.002, decay: 0.1, sustain: 0, release: 0.14 }
+            }).toDestination();
+            this.glass.volume.value = -10;
+
+            this.boing = new Tone.MembraneSynth({
+              pitchDecay: 0.06,
+              octaves: 3,
+              envelope: { attack: 0.004, decay: 0.18, sustain: 0, release: 0.1 }
+            }).toDestination();
+            this.boing.volume.value = -10;
+
+            this.noiseFilter = new Tone.Filter(1800, 'bandpass').toDestination();
+            this.noise = new Tone.NoiseSynth({
+              noise: { type: 'white' },
+              envelope: { attack: 0.005, decay: 0.24, sustain: 0, release: 0.15 }
+            }).connect(this.noiseFilter);
+            this.noise.volume.value = -11;
+
+            this.ready = true;
+          } catch (_) {
+            this.ready = false;
+          }
+        }
+
+        toggle() {
+          this.enabled = !this.enabled;
+          if (this.enabled) this.init();
+          return this.enabled;
+        }
+
+        playVip() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            ['C5', 'E5', 'G5', 'C6'].forEach((n, i) => {
+              this.poly.triggerAttackRelease(n, '16n', t + i * 0.055);
+            });
+          } catch (_) {}
+        }
+
+        playPlop() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            this.boing.triggerAttackRelease('C4', '32n');
+          } catch (_) {}
+        }
+
+        playBump() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            this.boing.triggerAttackRelease('G2', '16n');
+          } catch (_) {}
+        }
+
+        playCoin() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.glass.triggerAttackRelease('B5', '32n', t);
+            this.glass.triggerAttackRelease('E6', '16n', t + 0.04);
+          } catch (_) {}
+        }
+
+        playSave() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            ['G5', 'B5', 'D6'].forEach((n, i) => {
+              this.glass.triggerAttackRelease(n, '16n', t + i * 0.045);
+            });
+          } catch (_) {}
+        }
+
+        playHiccup() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.poly.triggerAttackRelease('F4', '32n', t);
+            this.poly.triggerAttackRelease('D5', '32n', t + 0.04);
+          } catch (_) {}
+        }
+
+        playWind() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            this.noiseFilter.frequency.setValueAtTime(650, Tone.now());
+            this.noiseFilter.frequency.exponentialRampToValueAtTime(1400, Tone.now() + 0.25);
+            this.noise.triggerAttackRelease('4n');
+          } catch (_) {}
+        }
+
+        playCrash() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.noiseFilter.frequency.setValueAtTime(3200, t);
+            this.noise.triggerAttackRelease('8n', t);
+            this.boing.triggerAttackRelease('D2', '8n', t);
+            // Comical tinkling glass shards
+            const notes = ['E6', 'C6', 'G6', 'A5', 'D6', 'F6'];
+            notes.forEach((n, i) => {
+              this.glass.triggerAttackRelease(n, '32n', t + i * 0.045 + Math.random() * 0.02);
+            });
+            // Sad descending wah-wah
+            ['D4', 'C#4', 'C4', 'B3'].forEach((n, i) => {
+              this.poly.triggerAttackRelease(n, i === 3 ? '4n' : '8n', t + 0.28 + i * 0.16);
+            });
+          } catch (_) {}
+        }
+
+        playTimeout() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            for (let i = 0; i < 3; i++) {
+              this.glass.triggerAttackRelease('C6', '16n', t + i * 0.11);
+            }
+            this.poly.triggerAttackRelease(['A3', 'C4', 'Eb4'], '2n', t + 0.35);
+          } catch (_) {}
+        }
+      }
+
+      const sfx = new SoundFX();
+
+      /* =====================================================================
+         3. CANVAS & DOM REFERENCES
+      ===================================================================== */
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const hudEl = document.getElementById('hud');
+      const hudDistEl = document.getElementById('hud-dist');
+      const hudVipEl = document.getElementById('hud-vip');
+      const hudTimerBoxEl = document.getElementById('hud-timer-box');
+      const hudTimerEl = document.getElementById('hud-timer');
+      const hudStackEl = document.getElementById('hud-stack');
+      const hudProgEl = document.getElementById('hud-prog');
+      const hudNextDistEl = document.getElementById('hud-next-dist');
+      const windBannerEl = document.getElementById('wind-banner');
+      const toastEl = document.getElementById('toast');
+
+      const touchControlsEl = document.getElementById('touch-controls');
+      const padLeftEl = document.getElementById('pad-left');
+      const padRightEl = document.getElementById('pad-right');
+
+      const startOverlay = document.getElementById('start-overlay');
+      const gameoverOverlay = document.getElementById('gameover-overlay');
+      const diffDescEl = document.getElementById('diff-desc');
+      const startBestEl = document.getElementById('start-best');
+      const btnStart = document.getElementById('btn-start');
+      const btnRetry = document.getElementById('btn-retry');
+      const btnShare = document.getElementById('btn-share');
+      const btnSound = document.getElementById('btn-sound');
+      const soundIconEl = document.getElementById('sound-icon');
+      const diffButtons = document.querySelectorAll('.diff-btn[data-diff]');
+
+      const goReasonTagEl = document.getElementById('go-reason-tag');
+      const goRankTitleEl = document.getElementById('go-rank-title');
+      const goVictimEl = document.getElementById('go-victim');
+      const goDistEl = document.getElementById('go-dist');
+      const goBestEl = document.getElementById('go-best');
+      const goVipEl = document.getElementById('go-vip');
+      const goMaxStackEl = document.getElementById('go-max-stack');
+      const goNewRecordEl = document.getElementById('go-new-record');
+
+      let viewW = window.innerWidth;
+      let viewH = window.innerHeight;
+      let toastTimer = null;
+
+      /* =====================================================================
+         4. GAME STATE
+      ===================================================================== */
+      const state = {
+        phase: 'start', // 'start' | 'playing' | 'crashing' | 'gameover'
+        diffId: 'hard',
+        time: 0,
+        runTime: 0,
+        timeScale: 1,
+        crashTimer: 0,
+        shakeTime: 0,
+        shakeMag: 0,
+
+        // Progress & scoring
+        distMeters: 0,
+        maxDistMeters: 0,
+        bestDist: 0,
+        newRecord: false,
+        vipCount: 0,
+        nextVipMeters: 35,
+        prevVipMeters: 0,
+        timer: 13.5,
+        bonusCoins: 0,
+        savesCount: 0,
+        wasInDanger: false,
+        dangerRatio: 0,
+        crashReason: 'drop',
+        victimName: '',
+
+        // Waiter physics
+        waiter: {
+          x: 0,
+          vx: 0,
+          ax: 0,
+          lean: 0,
+          stride: 0,
+          bobY: 0,
+          bumpY: 0,
+          bumpVy: 0,
+          inPuddle: false,
+          sweatTimer: 0,
+          collapsed: false,
+          collapseT: 0,
+          hiccupState: 'idle', // 'idle' | 'warn' | 'pop'
+          hiccupTimer: 0,
+          hiccupCountdown: 9.5
+        },
+
+        // Stack of items balanced on the tray (index 0 = bottom)
+        stack: [],
+        maxStack: 3,
+
+        // Flying debris on crash
+        debris: [],
+        splats: [],
+        particles: [],
+        popups: [],
+
+        // World objects
+        hazards: [],
+        coins: [],
+        vips: [],
+        generatedUpToX: 0,
+        stars: [],
+
+        // Wind gust state
+        wind: {
+          mode: 'calm', // 'calm' | 'warn' | 'blow'
+          dir: 1,
+          strength: 0,
+          timer: 7.5,
+          streaks: []
+        },
+
+        // Camera
+        camX: 0,
+        camZoom: 1,
+
+        // Input tracking (multi-touch safe)
+        keys: { left: false, right: false },
+        pointers: new Map(),
+        lastPointerSide: null
+      };
+
+      function getDiff() {
+        return DIFFICULTIES[state.diffId] || DIFFICULTIES.hard;
+      }
+
+      /* =====================================================================
+         5. TERRAIN & WORLD GENERATION
+      ===================================================================== */
+      function getGroundY(worldX) {
+        if (worldX <= 12 * PX_PER_METER) return 0;
+        const m = (worldX / PX_PER_METER) - 12;
+        const ramp = Math.min(1, m / 22);
+        const amp = getDiff().slopeAmp * ramp;
+        return (
+          Math.sin(m * 0.14) * amp * 0.65 +
+          Math.sin(m * 0.31 + 1.4) * amp * 0.35
+        );
+      }
+
+      function getGroundSlope(worldX) {
+        const eps = 4;
+        return (getGroundY(worldX + eps) - getGroundY(worldX - eps)) / (eps * 2);
+      }
+
+      function initStars() {
+        state.stars = [];
+        for (let i = 0; i < 42; i++) {
+          state.stars.push({
+            u: Math.random(),
+            v: Math.random() * 0.48,
+            r: 0.9 + Math.random() * 2.1,
+            phase: Math.random() * Math.PI * 2,
+            spd: 1.5 + Math.random() * 3
+          });
+        }
+      }
+
+      function ensureWorldGenerated() {
+        const targetX = state.waiter.x + 1800;
+        const diff = getDiff();
+
+        // Spawn next VIP checkpoint arch if needed
+        while (state.vips.length === 0 || state.vips[state.vips.length - 1].x < targetX) {
+          const prevM = state.vips.length === 0 ? 0 : state.vips[state.vips.length - 1].meters;
+          const idx = state.vips.length + 1;
+          const gap = diff.vipBaseGap + Math.min(18, Math.floor((idx - 1) * 2.5));
+          const meters = prevM + gap;
+          state.vips.push({
+            index: idx,
+            meters,
+            x: meters * PX_PER_METER,
+            passed: false,
+            celebrateT: 0
+          });
+        }
+
+        // Spawn hazards & coins progressively
+        if (state.generatedUpToX < 10 * PX_PER_METER) {
+          state.generatedUpToX = 10 * PX_PER_METER;
+        }
+
+        while (state.generatedUpToX < targetX) {
+          const m = state.generatedUpToX / PX_PER_METER;
+          const minGapM = Math.max(8.5, 16 / diff.hazardDensity - m * 0.025);
+          const stepM = minGapM + Math.random() * 7.5;
+          const nextX = (m + stepM) * PX_PER_METER;
+
+          // Keep a clean zone right around VIP tables
+          const nearVip = state.vips.some((v) => Math.abs(v.x - nextX) < 4.5 * PX_PER_METER);
+          if (!nearVip && m + stepM >= 14) {
+            const roll = Math.random();
+            if (roll < 0.52) {
+              state.hazards.push({
+                type: 'bump',
+                x: nextX,
+                w: 38,
+                h: 11,
+                hitCooldown: 0
+              });
+            } else {
+              state.hazards.push({
+                type: 'puddle',
+                x: nextX,
+                w: 115 + Math.random() * 55
+              });
+            }
+          }
+
+          // Sprinkle golden tip coins
+          if (Math.random() < 0.65) {
+            const coinBaseX = nextX - stepM * PX_PER_METER * 0.45;
+            const count = Math.random() < 0.45 ? 3 : 1;
+            for (let c = 0; c < count; c++) {
+              state.coins.push({
+                x: coinBaseX + c * 34,
+                collected: false,
+                phase: c * 0.7
+              });
+            }
+          }
+
+          state.generatedUpToX = nextX;
+        }
+
+        // Prune far-behind objects
+        const cullX = state.waiter.x - 1000;
+        if (state.hazards.length > 24) state.hazards = state.hazards.filter((h) => h.x > cullX);
+        if (state.coins.length > 36) state.coins = state.coins.filter((c) => !c.collected && c.x > cullX);
+      }
+
+      /* =====================================================================
+         6. STACK & GAMEPLAY HELPERS
+      ===================================================================== */
+      function pickNextItemDef(index) {
+        if (index === 0) return ITEM_DEFS[0]; // Champagne base
+        if (index === 1) return ITEM_DEFS[2]; // Jiggly pudding 2nd for instant comedy!
+        if (index === 2) return ITEM_DEFS[1]; // Shortcake
+        if (index === 3) return ITEM_DEFS[3]; // Cocktail
+        if (index === 9) return ITEM_DEFS[11]; // Sleepy calico cat on the 10th tier!
+        const pool = ITEM_DEFS.slice(0, index >= 7 ? ITEM_DEFS.length : ITEM_DEFS.length - 1);
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+
+      function createStackNode(def) {
+        return {
+          def,
+          theta: 0,
+          omega: 0,
+          slip: 0,
+          squash: 1.0,
+          squashVel: 0,
+          jiggle: 0,
+          jiggleVel: 0,
+          dropOffsetY: 0,
+          worldX: 0,
+          worldY: 0
+        };
+      }
+
+      function getTrayAnchor() {
+        const w = state.waiter;
+        const gy = getGroundY(w.x);
+        const slope = getGroundSlope(w.x);
+        const x = w.x + 14 + Math.sin(w.lean) * 14;
+        const y = gy - 78 + w.bobY + w.bumpY + slope * 10;
+        return { x, y };
+      }
+
+      function computeStackPositions() {
+        const anchor = getTrayAnchor();
+        const grace = getDiff().slipGrace;
+        let cx = anchor.x;
+        let cy = anchor.y;
+        for (let i = 0; i < state.stack.length; i++) {
+          const node = state.stack[i];
+          const slipRatio = Math.min(1, node.slip / grace);
+          const slide = Math.sign(node.theta || 0) * slipRatio * 18;
+          const baseX = cx + Math.cos(node.theta) * slide;
+          const baseY = cy + Math.sin(node.theta) * slide - node.dropOffsetY;
+          node.baseX = baseX;
+          node.baseY = baseY;
+          const h = node.def.h * node.squash;
+          node.worldX = baseX + Math.sin(node.theta) * (h * 0.5);
+          node.worldY = baseY - Math.cos(node.theta) * (h * 0.5);
+          cx = baseX + Math.sin(node.theta) * h;
+          cy = baseY - Math.cos(node.theta) * h;
+        }
+      }
+
+      function addStackItem(withDropAnim = true) {
+        const def = pickNextItemDef(state.stack.length);
+        const node = createStackNode(def);
+        if (state.stack.length > 0) {
+          const below = state.stack[state.stack.length - 1];
+          node.theta = below.theta * 0.65;
+          node.omega = below.omega * 0.5 + (Math.random() - 0.5) * 0.9;
+        }
+        if (withDropAnim) {
+          node.dropOffsetY = 95;
+          node.squash = 1.25;
+          sfx.playPlop();
+          spawnPopup(state.waiter.x, getGroundY(state.waiter.x) - 180 - state.stack.length * 26, `+ ${def.name}！`, '#ffe066', 1.25);
+        }
+        state.stack.push(node);
+        if (state.stack.length > state.maxStack) state.maxStack = state.stack.length;
+        hudStackEl.textContent = String(state.stack.length);
+      }
+
+      function spawnParticles(x, y, color, count = 12, speed = 220, gravity = 520) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const s = speed * (0.3 + Math.random() * 0.85);
+          state.particles.push({
+            x,
+            y,
+            vx: Math.cos(a) * s,
+            vy: Math.sin(a) * s - 90,
+            r: 2.5 + Math.random() * 4,
+            color,
+            gravity,
+            life: 0.45 + Math.random() * 0.45,
+            maxLife: 0.9,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 14,
+            shape: Math.random() < 0.5 ? 'circle' : 'shard'
+          });
+        }
+      }
+
+      function spawnPopup(x, y, text, color = '#ffe066', life = 0.95) {
+        state.popups.push({ x, y, text, color, life, maxLife: life });
+      }
+
+      function triggerShake(mag = 8, dur = 0.25) {
+        state.shakeMag = Math.max(state.shakeMag, mag);
+        state.shakeTime = Math.max(state.shakeTime, dur);
+      }
+
+      function showToast(msg, duration = 2000) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hide');
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+          toastEl.classList.add('hide');
+        }, duration);
+      }
+
+      function loadBest(diffId = state.diffId) {
+        let v = 0;
+        try {
+          const raw = localStorage.getItem(STORAGE_PREFIX + diffId);
+          if (raw) v = Math.max(0, parseFloat(raw) || 0);
+        } catch (_) {}
+        state.bestDist = v;
+        startBestEl.textContent = v.toFixed(1);
+        goBestEl.textContent = v.toFixed(1);
+      }
+
+      function saveBest() {
+        try {
+          localStorage.setItem(STORAGE_PREFIX + state.diffId, state.bestDist.toFixed(1));
+        } catch (_) {}
+      }
+
+      function setDifficulty(id) {
+        const diff = DIFFICULTIES[id] || DIFFICULTIES.hard;
+        state.diffId = diff.id;
+        diffButtons.forEach((b) => b.classList.toggle('active', b.dataset.diff === diff.id));
+        diffDescEl.textContent = diff.desc;
+        loadBest(diff.id);
+      }
+
+      function setupIdleScene() {
+        const diff = getDiff();
+        state.stack = [];
+        for (let i = 0; i < diff.startItems; i++) {
+          state.stack.push(createStackNode(pickNextItemDef(i)));
+        }
+        state.waiter.x = 0;
+        state.waiter.vx = 0;
+        state.waiter.lean = 0;
+        state.waiter.collapsed = false;
+        state.waiter.hiccupState = 'idle';
+        state.hazards = [];
+        state.coins = [];
+        state.vips = [];
+        state.debris = [];
+        state.splats = [];
+        state.generatedUpToX = 0;
+        state.camX = 0;
+        state.camZoom = 1;
+        ensureWorldGenerated();
+      }
+
+      function startGame() {
+        const diff = getDiff();
+        state.phase = 'playing';
+        state.runTime = 0;
+        state.timeScale = 1;
+        state.crashTimer = 0;
+        state.shakeTime = 0;
+        state.shakeMag = 0;
+
+        state.distMeters = 0;
+        state.maxDistMeters = 0;
+        state.newRecord = false;
+        state.vipCount = 0;
+        state.prevVipMeters = 0;
+        state.nextVipMeters = diff.vipBaseGap;
+        state.timer = diff.startTime;
+        state.bonusCoins = 0;
+        state.savesCount = 0;
+        state.wasInDanger = false;
+        state.dangerRatio = 0;
+        state.crashReason = 'drop';
+        state.victimName = '';
+
+        state.waiter = {
+          x: 0,
+          vx: 0,
+          ax: 0,
+          lean: 0,
+          stride: 0,
+          bobY: 0,
+          bumpY: 0,
+          bumpVy: 0,
+          inPuddle: false,
+          sweatTimer: 0,
+          collapsed: false,
+          collapseT: 0,
+          hiccupState: 'idle',
+          hiccupTimer: 0,
+          hiccupCountdown: diff.hiccupInterval > 0 ? diff.hiccupInterval * 0.85 : 0
+        };
+
+        state.stack = [];
+        for (let i = 0; i < diff.startItems; i++) {
+          state.stack.push(createStackNode(pickNextItemDef(i)));
+        }
+        state.maxStack = state.stack.length;
+
+        state.debris = [];
+        state.splats = [];
+        state.particles = [];
+        state.popups = [];
+        state.hazards = [];
+        state.coins = [];
+        state.vips = [];
+        state.generatedUpToX = 0;
+
+        state.wind = {
+          mode: 'calm',
+          dir: Math.random() < 0.5 ? 1 : -1,
+          strength: 0,
+          timer: 6.5,
+          streaks: []
+        };
+
+        state.camX = 0;
+        state.camZoom = 1;
+        state.pointers.clear();
+        state.keys.left = false;
+        state.keys.right = false;
+        updatePadVisuals(0);
+
+        ensureWorldGenerated();
+        computeStackPositions();
+
+        hudDistEl.textContent = '0.0';
+        hudVipEl.textContent = '0';
+        hudTimerEl.textContent = state.timer.toFixed(1);
+        hudTimerBoxEl.classList.remove('timer-urgent');
+        hudStackEl.textContent = String(state.stack.length);
+        hudProgEl.style.width = '0%';
+        hudNextDistEl.textContent = `次 ${state.nextVipMeters}m`;
+        windBannerEl.classList.add('hidden');
+
+        startOverlay.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+        hudEl.classList.remove('hidden');
+        touchControlsEl.classList.remove('hidden');
+      }
+
+      function triggerCrash(breakIndex, reason = 'drop') {
+        if (state.phase !== 'playing') return;
+        state.phase = 'crashing';
+        state.crashReason = reason;
+        state.crashTimer = 0;
+        state.timeScale = reason === 'drop' ? 0.30 : 0.45;
+        state.pointers.clear();
+        updatePadVisuals(0);
+        windBannerEl.classList.add('hidden');
+        touchControlsEl.classList.add('hidden');
+
+        state.waiter.collapsed = true;
+        state.waiter.collapseT = 0;
+
+        computeStackPositions();
+
+        const startIdx = Math.max(0, Math.min(state.stack.length - 1, breakIndex));
+        state.victimName = state.stack[startIdx] ? state.stack[startIdx].def.name : 'お盆';
+
+        // Launch all items above breakIndex into dramatic tumbling debris
+        const falling = state.stack.splice(startIdx);
+        falling.forEach((node, k) => {
+          const dir = Math.sign(node.theta || (Math.random() - 0.5) || 1);
+          state.debris.push({
+            def: node.def,
+            x: node.worldX,
+            y: node.worldY,
+            vx: state.waiter.vx * 0.72 + dir * (130 + k * 55) + (Math.random() - 0.5) * 60,
+            vy: -170 - k * 45 - Math.random() * 80,
+            angle: node.theta,
+            vangle: dir * (7 + Math.random() * 6),
+            splatted: false
+          });
+          spawnParticles(node.worldX, node.worldY, node.def.spark, 8, 180);
+        });
+
+        // Also gently scatter remaining items if any
+        while (state.stack.length > 0) {
+          const node = state.stack.pop();
+          state.debris.push({
+            def: node.def,
+            x: node.worldX,
+            y: node.worldY,
+            vx: state.waiter.vx * 0.4 + (Math.random() - 0.5) * 140,
+            vy: -120 - Math.random() * 70,
+            angle: node.theta,
+            vangle: (Math.random() - 0.5) * 10,
+            splatted: false
+          });
+        }
+
+        triggerShake(13, 0.35);
+        if (reason === 'timeout') {
+          sfx.playTimeout();
+          spawnPopup(state.waiter.x, getGroundY(state.waiter.x) - 160, 'タイムアップ！！', '#ff4d6d', 1.4);
+        } else {
+          sfx.playCrash();
+          spawnPopup(state.waiter.x, getGroundY(state.waiter.x) - 170, 'ガシャーン！！', '#ff6b8b', 1.4);
+        }
+
+        // Record best distance
+        const finalDist = Math.max(0, state.maxDistMeters);
+        if (finalDist > state.bestDist) {
+          state.bestDist = finalDist;
+          state.newRecord = true;
+          saveBest();
+        }
+      }
+
+      function showGameOver() {
+        state.phase = 'gameover';
+        hudEl.classList.add('hidden');
+        const dist = state.maxDistMeters;
+        const diff = getDiff();
+
+        if (state.crashReason === 'timeout') {
+          goReasonTagEl.textContent = '⏱ お客さんが帰った！';
+          goVictimEl.textContent = '配達が遅すぎて怒られました…';
+        } else {
+          goReasonTagEl.textContent = `💥 ガシャーン！（${diff.label}）`;
+          goVictimEl.textContent = `「${state.victimName}」から派手に崩れ落ちた…`;
+        }
+
+        goRankTitleEl.textContent = getRankTitle(dist);
+        goDistEl.textContent = dist.toFixed(1);
+        goBestEl.textContent = state.bestDist.toFixed(1);
+        goVipEl.textContent = String(state.vipCount);
+        goMaxStackEl.textContent = String(state.maxStack);
+        goNewRecordEl.classList.toggle('hidden', !state.newRecord);
+        setDifficulty(state.diffId);
+        gameoverOverlay.classList.remove('hidden');
+      }
+
+      /* =====================================================================
+         7. UPDATE LOOP (Physics & Comedy Events)
+      ===================================================================== */
+      function getInputDir() {
+        let keyDir = 0;
+        if (state.keys.right) keyDir += 1;
+        if (state.keys.left) keyDir -= 1;
+
+        let hasL = false;
+        let hasR = false;
+        state.pointers.forEach((side) => {
+          if (side === 'left') hasL = true;
+          if (side === 'right') hasR = true;
+        });
+
+        let ptrDir = 0;
+        if (hasL && hasR) {
+          ptrDir = state.lastPointerSide === 'right' ? 1 : -1;
+        } else if (hasR) {
+          ptrDir = 1;
+        } else if (hasL) {
+          ptrDir = -1;
+        }
+
+        return ptrDir !== 0 ? ptrDir : keyDir;
+      }
+
+      function updatePadVisuals(dir) {
+        padLeftEl.classList.toggle('pressed-left', dir < 0);
+        padRightEl.classList.toggle('pressed-right', dir > 0);
+      }
+
+      function updateWind(dt) {
+        const diff = getDiff();
+        const wind = state.wind;
+        if (diff.windChance <= 0 || state.distMeters < 18) {
+          wind.strength = 0;
+          return;
+        }
+
+        wind.timer -= dt;
+        if (wind.mode === 'calm' && wind.timer <= 0) {
+          if (Math.random() <= diff.windChance) {
+            wind.mode = 'warn';
+            wind.dir = Math.random() < 0.62 ? -1 : 1; // Headwind slightly more dramatic
+            wind.timer = 1.5;
+            windBannerEl.textContent = wind.dir > 0 ? '💨 追い風くるぞ！ →→' : '←← 向かい風くるぞ！ 💨';
+            windBannerEl.classList.remove('hidden');
+          } else {
+            wind.timer = 5.5 + Math.random() * 4;
+          }
+        } else if (wind.mode === 'warn' && wind.timer <= 0) {
+          wind.mode = 'blow';
+          wind.timer = 2.6 + Math.random() * 1.4;
+          windBannerEl.textContent = wind.dir > 0 ? '🌪 強風！！ →→→' : '←←← 強風！！ 🌪';
+          sfx.playWind();
+        } else if (wind.mode === 'blow') {
+          const target = wind.dir * diff.windStrength * (0.9 + Math.min(0.45, state.vipCount * 0.08));
+          wind.strength += (target - wind.strength) * Math.min(1, dt * 6);
+          if (Math.random() < dt * 28) {
+            wind.streaks.push({
+              x: state.camX + (wind.dir > 0 ? -420 : 480) + (Math.random() - 0.5) * 160,
+              y: -360 + Math.random() * 340,
+              len: 55 + Math.random() * 85,
+              life: 0.55
+            });
+          }
+          if (wind.timer <= 0) {
+            wind.mode = 'calm';
+            wind.timer = 6.5 + Math.random() * 5;
+            windBannerEl.classList.add('hidden');
+          }
+        } else {
+          wind.strength *= Math.pow(0.05, dt);
+        }
+
+        for (let i = wind.streaks.length - 1; i >= 0; i--) {
+          const s = wind.streaks[i];
+          s.x += wind.dir * 980 * dt;
+          s.life -= dt;
+          if (s.life <= 0) wind.streaks.splice(i, 1);
+        }
+      }
+
+      function update(rawDt) {
+        state.time += rawDt;
+
+        // Shake decay
+        if (state.shakeTime > 0) {
+          state.shakeTime = Math.max(0, state.shakeTime - rawDt);
+          if (state.shakeTime === 0) state.shakeMag = 0;
+        }
+
+        // Start screen gentle idle wobble
+        if (state.phase === 'start') {
+          state.waiter.bobY = Math.sin(state.time * 3.4) * 2;
+          for (let i = 0; i < state.stack.length; i++) {
+            state.stack[i].theta = Math.sin(state.time * 2.3 - i * 0.5) * (0.08 + i * 0.04);
+            state.stack[i].jiggle = Math.cos(state.time * 5.2) * state.stack[i].def.jiggle * 0.14;
+          }
+          computeStackPositions();
+          return;
+        }
+
+        // Smoothly ramp slow-mo back during crash
+        if (state.phase === 'crashing') {
+          state.crashTimer += rawDt;
+          state.timeScale = Math.min(1.0, state.timeScale + rawDt * 0.65);
+          state.waiter.collapseT = Math.min(1, state.crashTimer / 0.55);
+          state.waiter.vx *= Math.pow(0.08, rawDt);
+          state.waiter.x += state.waiter.vx * rawDt * state.timeScale;
+          if (state.crashTimer >= 1.35) {
+            showGameOver();
+          }
+        }
+
+        const dt = rawDt * state.timeScale;
+        const diff = getDiff();
+        const w = state.waiter;
+
+        // Update debris (falling cake/glasses)
+        for (const d of state.debris) {
+          d.vy += 880 * dt;
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          d.angle += d.vangle * dt;
+          const gy = getGroundY(d.x);
+          if (d.y + d.def.h * 0.35 > gy) {
+            d.y = gy - d.def.h * 0.35;
+            if (!d.splatted) {
+              d.splatted = true;
+              spawnParticles(d.x, gy - 4, d.def.splat, d.def.isGlass ? 16 : 12, 240);
+              spawnParticles(d.x, gy - 4, d.def.spark, 8, 280);
+              state.splats.push({ x: d.x, r: 16 + Math.random() * 14, color: d.def.splat });
+              if (state.splats.length > 26) state.splats.shift();
+              d.vy = -d.vy * (d.def.isGlass ? 0.25 : 0.18);
+              d.vx *= 0.45;
+              d.vangle *= 0.3;
+            } else {
+              d.vy = 0;
+              d.vx *= 0.7;
+              d.vangle *= 0.7;
+            }
+          }
+        }
+
+        // Update particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.life -= dt;
+          if (p.life <= 0) {
+            state.particles.splice(i, 1);
+            continue;
+          }
+          p.vy += p.gravity * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vrot * dt;
+        }
+
+        // Update floating popups
+        for (let i = state.popups.length - 1; i >= 0; i--) {
+          const pop = state.popups[i];
+          pop.life -= rawDt;
+          pop.y -= 48 * rawDt;
+          if (pop.life <= 0) state.popups.splice(i, 1);
+        }
+
+        if (state.phase !== 'playing') {
+          state.camX += (w.x - state.camX) * Math.min(1, rawDt * 4);
+          return;
+        }
+
+        state.runTime += dt;
+
+        // Timer countdown
+        state.timer = Math.max(0, state.timer - dt);
+        hudTimerEl.textContent = state.timer.toFixed(1);
+        hudTimerBoxEl.classList.toggle('timer-urgent', state.timer <= 4.0);
+        if (state.timer <= 0) {
+          triggerCrash(0, 'timeout');
+          return;
+        }
+
+        // Wind & hiccups
+        updateWind(dt);
+
+        let hiccupImpulse = 0;
+        if (diff.hiccupInterval > 0) {
+          if (w.hiccupState === 'idle') {
+            w.hiccupCountdown -= dt;
+            if (w.hiccupCountdown <= 0) {
+              w.hiccupState = 'warn';
+              w.hiccupTimer = 0.75;
+            }
+          } else if (w.hiccupState === 'warn') {
+            w.hiccupTimer -= dt;
+            if (w.hiccupTimer <= 0) {
+              w.hiccupState = 'pop';
+              w.hiccupTimer = 0.65;
+              hiccupImpulse = (Math.random() < 0.5 ? -1 : 1) * (1.9 + Math.random() * 0.7);
+              w.bumpVy = -140;
+              sfx.playHiccup();
+              spawnPopup(w.x + 12, getGroundY(w.x) - 108, 'ヒック！', '#ffccd5', 0.7);
+            }
+          } else if (w.hiccupState === 'pop') {
+            w.hiccupTimer -= dt;
+            if (w.hiccupTimer <= 0) {
+              w.hiccupState = 'idle';
+              w.hiccupCountdown = diff.hiccupInterval * (0.75 + Math.random() * 0.55);
+            }
+          }
+        }
+
+        // Check puddle traction
+        w.inPuddle = state.hazards.some((h) => h.type === 'puddle' && Math.abs(w.x - h.x) < h.w * 0.48);
+        const traction = w.inPuddle ? 0.34 : 1.0;
+
+        // Horizontal waiter physics
+        const inputDir = getInputDir();
+        updatePadVisuals(inputDir);
+
+        const slope = getGroundSlope(w.x);
+        const prevVx = w.vx;
+
+        if (inputDir !== 0) {
+          const isBraking = Math.sign(w.vx) !== 0 && Math.sign(w.vx) !== inputDir;
+          const accel = (isBraking ? diff.brakeAccel : diff.legAccel) * traction;
+          w.vx += inputDir * accel * dt;
+        } else {
+          // Gentle natural coasting friction
+          const drag = w.inPuddle ? 0.96 : 0.28;
+          w.vx *= Math.pow(drag, dt);
+          if (Math.abs(w.vx) < 4) w.vx = 0;
+        }
+
+        // Slope gravity pull
+        w.vx += slope * 210 * dt;
+        w.vx = Math.max(diff.minVx, Math.min(diff.maxVx, w.vx));
+
+        // Actual acceleration drives the stack's inertial whip!
+        w.ax = (w.vx - prevVx) / Math.max(0.001, dt);
+        w.x += w.vx * dt;
+
+        // Prevent going way behind kitchen wall
+        if (w.x < -3 * PX_PER_METER) {
+          w.x = -3 * PX_PER_METER;
+          if (w.vx < 0) w.vx = 0;
+        }
+
+        // Running stride & vertical bob
+        const speedAbs = Math.abs(w.vx);
+        w.stride += w.vx * 0.048 * dt;
+        w.bobY = speedAbs > 12 ? Math.abs(Math.sin(w.stride)) * -Math.min(7, speedAbs * 0.014) : Math.sin(state.time * 3.5) * 1.2;
+
+        // Vertical bump bounce spring
+        w.bumpVy += (-w.bumpY * 260 - w.bumpVy * 14) * dt;
+        w.bumpY += w.bumpVy * dt;
+
+        // Expressive torso lean
+        const targetLean = Math.max(-0.34, Math.min(0.34, w.vx * 0.00055 + inputDir * 0.1));
+        w.lean += (targetLean - w.lean) * Math.min(1, dt * 10);
+
+        // Hazards: speed bumps
+        let bumpImpulse = 0;
+        for (const h of state.hazards) {
+          if (h.type === 'bump') {
+            if (h.hitCooldown > 0) h.hitCooldown -= dt;
+            if (h.hitCooldown <= 0 && Math.abs(w.x - h.x) < h.w * 0.45 && speedAbs > 70) {
+              h.hitCooldown = 0.55;
+              const power = Math.min(1.6, speedAbs / 280);
+              w.bumpVy = -190 * power;
+              bumpImpulse = power * 2.2;
+              sfx.playBump();
+              triggerShake(4.5 * power, 0.14);
+              if (power > 0.75) {
+                spawnPopup(h.x, getGroundY(h.x) - 95, 'ガタンッ！', '#fde047', 0.65);
+              }
+            }
+          }
+        }
+
+        // Coins collection
+        for (const c of state.coins) {
+          if (!c.collected && Math.abs(w.x - c.x) < 28) {
+            c.collected = true;
+            state.bonusCoins += 1;
+            state.timer = Math.min(25, state.timer + 0.35);
+            sfx.playCoin();
+            spawnParticles(c.x, getGroundY(c.x) - 48, '#fde047', 7, 150);
+            spawnPopup(c.x, getGroundY(c.x) - 70, '+0.3s', '#fef08a', 0.6);
+          }
+        }
+
+        // Substepped coupled inverted-pendulum physics for the tower!
+        const substeps = 6;
+        const subDt = dt / substeps;
+        const n = state.stack.length;
+        const heightPenalty = 1 + Math.max(0, n - 2) * 0.04;
+        let maxDanger = 0;
+        let breakIndex = -1;
+
+        for (let s = 0; s < substeps; s++) {
+          for (let i = 0; i < n; i++) {
+            const node = state.stack[i];
+            const theta = node.theta;
+            const omega = node.omega;
+            const maxRel = node.def.maxRel * diff.relMult;
+            const prevRelAngle = i === 0 ? Math.abs(theta) : Math.abs(theta - state.stack[i - 1].theta);
+            const previewDanger = Math.max(Math.abs(theta) / diff.maxWorldAngle, prevRelAngle / maxRel);
+
+            // Drop-in animation for newly stacked item
+            if (node.dropOffsetY > 0) {
+              node.dropOffsetY = Math.max(0, node.dropOffsetY - 460 * subDt);
+              if (node.dropOffsetY === 0) {
+                node.squash = 0.72;
+                node.squashVel = 4.2;
+                node.jiggleVel += (Math.random() - 0.5) * 8;
+              }
+            }
+
+            // Squash & stretch recovery
+            node.squashVel += ((1 - node.squash) * 180 - node.squashVel * 11) * subDt;
+            node.squash += node.squashVel * subDt;
+
+            // Pudding-style elastic jiggle
+            if (node.def.jiggle > 0) {
+              node.jiggleVel += (-node.jiggle * 95 - node.jiggleVel * 4.2 - omega * node.def.jiggle * 12) * subDt;
+              node.jiggle += node.jiggleVel * subDt;
+              node.jiggle = Math.max(-0.55, Math.min(0.55, node.jiggle));
+            }
+
+            // 1. Gravity topple (higher items amplify leverage!)
+            let alpha = diff.gravityTopple * Math.sin(theta) * (1 + i * 0.11) * heightPenalty;
+
+            // 2. Inertial whip from waiter's acceleration (moving RIGHT pushes stack LEFT)
+            const inertialScale = Math.max(0.54, 1.15 - i * 0.05);
+            alpha += -w.ax * diff.accelCoupling * inertialScale;
+
+            // 3. Direct subtle wrist lean when holding input (extra clutch boost when rescuing a tilt)
+            if (inputDir !== 0 && i === 0) {
+              const isSaving = Math.sign(inputDir) === Math.sign(theta) && previewDanger >= 0.48;
+              alpha += -inputDir * diff.wristAssist * (isSaving ? 1.8 : 1.0);
+            }
+
+            // 4. Wrist restoring torque at the bottom (wider forgiving flat-base zone for juicy wobbles)
+            if (i === 0) {
+              const targetTilt = slope * 0.36;
+              const rel = theta - targetTilt;
+              const flatFactor = 1 / (1 + Math.pow(Math.abs(rel) / 0.34, 2.2));
+              alpha += -rel * diff.wristK * (0.42 + 0.58 * flatFactor) - omega * diff.wristDamp;
+            } else {
+              // Spring-damper coupling to the item underneath
+              const below = state.stack[i - 1];
+              const rel = theta - below.theta;
+              const relW = omega - below.omega;
+              const flatFactor = 1 / (1 + Math.pow(Math.abs(rel) / 0.30, 2.0));
+              const kBend = (30 - Math.min(11, i * 0.85)) * (0.52 + 0.48 * flatFactor);
+              alpha += -rel * kBend - relW * 5.6;
+            }
+
+            // 5. Upper item slightly drags lower item toward its lean
+            if (i < n - 1) {
+              const above = state.stack[i + 1];
+              alpha += (above.theta - theta) * 6.0;
+            }
+
+            // 6. Wind gust (hits upper items harder)
+            alpha += state.wind.strength * (0.65 + i * 0.22);
+
+            // 7. One-shot hiccup / bump kicks (applied on first substep)
+            if (s === 0) {
+              if (hiccupImpulse !== 0) {
+                node.omega += hiccupImpulse * (0.5 + i * 0.2);
+              }
+              if (bumpImpulse !== 0) {
+                const dir = Math.sign(theta || (Math.random() - 0.5) || 1);
+                node.omega += dir * bumpImpulse * (0.42 + i * 0.18);
+                node.squash = 0.82;
+              }
+            }
+
+            node.omega += alpha * subDt;
+            node.omega *= Math.exp(-1.15 * subDt);
+            // Dramatic edge-cling resistance when teetering outward right on the brink
+            if (previewDanger >= 0.84 && theta * node.omega > 0) {
+              node.omega *= Math.exp(-4.2 * subDt);
+            }
+            node.omega = Math.max(-8.5, Math.min(8.5, node.omega));
+            node.theta += node.omega * subDt;
+            node.theta = Math.max(-1.45, Math.min(1.45, node.theta));
+
+            // Check topple threshold
+            const relAngle = i === 0 ? Math.abs(node.theta) : Math.abs(node.theta - state.stack[i - 1].theta);
+            const rWorld = Math.abs(node.theta) / diff.maxWorldAngle;
+            const rRel = relAngle / maxRel;
+            const dRatio = Math.max(rWorld, rRel);
+            if (dRatio > maxDanger) maxDanger = dRatio;
+
+            if (dRatio >= 1.0 && node.dropOffsetY <= 0) {
+              node.slip += subDt;
+              if (node.slip >= diff.slipGrace && breakIndex === -1) {
+                breakIndex = i;
+              }
+            } else {
+              node.slip = Math.max(0, node.slip - subDt * 3.4);
+            }
+          }
+          if (breakIndex !== -1) break;
+        }
+
+        state.dangerRatio = maxDanger;
+
+        // "Godlike Save!" dopamine bonus
+        if (maxDanger >= 0.66) {
+          state.wasInDanger = true;
+          w.sweatTimer -= dt;
+          if (w.sweatTimer <= 0) {
+            w.sweatTimer = 0.14;
+            spawnParticles(w.x - 10, getGroundY(w.x) - 82, '#7dd3fc', 1, 130, 420);
+          }
+        } else if (state.wasInDanger && maxDanger <= 0.34) {
+          state.wasInDanger = false;
+          state.savesCount += 1;
+          state.timer = Math.min(25, state.timer + 1.0);
+          sfx.playSave();
+          spawnParticles(w.x + 12, getGroundY(w.x) - 125, '#67e8f9', 10, 190, 260);
+          spawnPopup(w.x + 12, getGroundY(w.x) - 145, '✨ 神リカバリー！ +1.0s', '#67e8f9', 1.05);
+        }
+
+        if (breakIndex !== -1) {
+          triggerCrash(breakIndex, 'drop');
+          return;
+        }
+
+        // Distance & VIP checkpoint delivery
+        state.distMeters = w.x / PX_PER_METER;
+        if (state.distMeters > state.maxDistMeters) {
+          state.maxDistMeters = state.distMeters;
+        }
+        hudDistEl.textContent = Math.max(0, state.maxDistMeters).toFixed(1);
+
+        for (const vip of state.vips) {
+          if (vip.passed) {
+            vip.celebrateT += dt;
+            continue;
+          }
+          if (w.x >= vip.x) {
+            vip.passed = true;
+            state.vipCount += 1;
+            state.prevVipMeters = vip.meters;
+            const nextVip = state.vips.find((v) => !v.passed);
+            state.nextVipMeters = nextVip ? nextVip.meters : vip.meters + 40;
+
+            const bonus = Math.max(6.2, diff.vipBonusTime - Math.floor(state.vipCount / 3) * 0.45);
+            state.timer = Math.min(25, state.timer + bonus);
+
+            hudVipEl.textContent = String(state.vipCount);
+            sfx.playVip();
+            triggerShake(5, 0.18);
+            const gy = getGroundY(vip.x);
+            spawnParticles(vip.x, gy - 140, '#fde047', 20, 280, 320);
+            spawnParticles(vip.x, gy - 140, '#fb7185', 16, 260, 320);
+            spawnParticles(vip.x, gy - 140, '#67e8f9', 12, 240, 320);
+            spawnPopup(vip.x, gy - 155, `🥂 VIP配達！ +${bonus.toFixed(1)}s`, '#fef08a', 1.35);
+
+            // Add another crazy item to the tower!
+            addStackItem(true);
+            break;
+          }
+        }
+
+        // Update progress strip
+        const segLen = Math.max(1, state.nextVipMeters - state.prevVipMeters);
+        const segDone = Math.max(0, Math.min(segLen, state.distMeters - state.prevVipMeters));
+        hudProgEl.style.width = `${(segDone / segLen) * 100}%`;
+        hudNextDistEl.textContent = `次 ${Math.max(0, Math.ceil(state.nextVipMeters - state.distMeters))}m`;
+
+        ensureWorldGenerated();
+        computeStackPositions();
+
+        // Smooth camera with velocity look-ahead & stack-height zoom
+        const lookAhead = Math.max(-55, Math.min(130, w.vx * 0.24));
+        const targetCamX = w.x + lookAhead;
+        state.camX += (targetCamX - state.camX) * Math.min(1, dt * 6.5);
+
+        const targetZoom = Math.max(0.58, Math.min(1.0, 1.0 - Math.max(0, state.stack.length - 4) * 0.055));
+        state.camZoom += (targetZoom - state.camZoom) * Math.min(1, dt * 2.5);
+      }
+
+      /* =====================================================================
+         8. VECTOR DRAWING HELPERS
+      ===================================================================== */
+      function roundRect(x, y, w, h, r) {
+        const rad = Math.min(r, w * 0.5, h * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
+      }
+
+      function drawItemArt(def, timeSec) {
+        const w = def.w;
+        const h = def.h;
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        switch (def.id) {
+          case 'champagne': {
+            // Base & stem
+            ctx.beginPath();
+            ctx.moveTo(-w * 0.36, 0);
+            ctx.lineTo(w * 0.36, 0);
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -h * 0.34);
+            ctx.stroke();
+            // Flute bowl
+            roundRect(-w * 0.3, -h, w * 0.6, h * 0.68, 7);
+            ctx.fillStyle = 'rgba(255,255,255,0.45)';
+            ctx.fill();
+            ctx.stroke();
+            // Bubbly gold wine
+            roundRect(-w * 0.24, -h * 0.78, w * 0.48, h * 0.42, 5);
+            ctx.fillStyle = '#fde047';
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(-2, -h * 0.52, 2, 0, Math.PI * 2);
+            ctx.arc(3, -h * 0.64, 1.6, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          }
+          case 'shortcake': {
+            roundRect(-w * 0.5, -h * 0.82, w, h * 0.82, 5);
+            ctx.fillStyle = '#fffbeb';
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#fde68a';
+            ctx.fillRect(-w * 0.46, -h * 0.62, w * 0.92, h * 0.16);
+            ctx.fillRect(-w * 0.46, -h * 0.28, w * 0.92, h * 0.16);
+            ctx.fillStyle = '#fb7185';
+            ctx.fillRect(-w * 0.46, -h * 0.45, w * 0.92, h * 0.14);
+            // Strawberry on top
+            ctx.fillStyle = '#e11d48';
+            ctx.beginPath();
+            ctx.arc(0, -h * 0.94, 7.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            break;
+          }
+          case 'pudding': {
+            // Tiny plate
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.ellipse(0, -2, w * 0.58, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            // Custard body
+            ctx.beginPath();
+            ctx.moveTo(-w * 0.44, -4);
+            ctx.lineTo(-w * 0.3, -h * 0.88);
+            ctx.quadraticCurveTo(0, -h, w * 0.3, -h * 0.88);
+            ctx.lineTo(w * 0.44, -4);
+            ctx.closePath();
+            ctx.fillStyle = '#fde047';
+            ctx.fill();
+            ctx.stroke();
+            // Caramel cap
+            ctx.beginPath();
+            ctx.moveTo(-w * 0.32, -h * 0.68);
+            ctx.lineTo(-w * 0.3, -h * 0.88);
+            ctx.quadraticCurveTo(0, -h, w * 0.3, -h * 0.88);
+            ctx.lineTo(w * 0.32, -h * 0.68);
+            ctx.quadraticCurveTo(w * 0.12, -h * 0.55, 0, -h * 0.68);
+            ctx.quadraticCurveTo(-w * 0.15, -h * 0.54, -w * 0.32, -h * 0.68);
+            ctx.fillStyle = '#92400e';
+            ctx.fill();
+            ctx.stroke();
+            // Cute face on pudding!
+            ctx.fillStyle = OUTLINE;
+            ctx.beginPath();
+            ctx.arc(-6, -h * 0.38, 1.8, 0, Math.PI * 2);
+            ctx.arc(6, -h * 0.38, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          }
+          case 'cocktail': {
+            ctx.beginPath();
+            ctx.moveTo(-w * 0.3, 0);
+            ctx.lineTo(w * 0.3, 0);
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -h * 0.4);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, -h * 0.4);
+            ctx.lineTo(-w * 0.48, -h);
+            ctx.lineTo(w * 0.48, -h);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(255,255,255,0.4)';
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, -h * 0.44);
+            ctx.lineTo(-w * 0.34, -h * 0.86);
+            ctx.lineTo(w * 0.34, -h * 0.86);
+            ctx.closePath();
+            ctx.fillStyle = '#fb7185';
+            ctx.fill();
+            // Lime garnish
+            ctx.fillStyle = '#a3e635';
+            ctx.beginPath();
+            ctx.arc(w * 0.42, -h, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            break;
+          }
+          case 'parfait': {
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.ellipse(0, -2, w * 0.36, 4.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            // Tall cup
+            ctx.beginPath();
+            ctx.moveTo(-w * 0.24, -5);
+            ctx.lineTo(-w * 0.42, -h * 0.78);
+            ctx.lineTo(w * 0.42, -h * 0.78);
+            ctx.lineTo(w * 0.24, -5);
+            ctx.closePath();
+            ctx.fillStyle = '#fda4af';
+            ctx.fill();
+            ctx.stroke();
+            // Cream top
+            ctx.fillStyle = '#fffbeb';
+            ctx.beginPath();
+            ctx.arc(0, -h * 0.82, w * 0.36, Math.PI, 0);
+            ctx.fill();
+            ctx.stroke();
+            // Cherry
+            ctx.fillStyle = '#e11d48';
+            ctx.beginPath();
+            ctx.arc(0, -h * 0.98, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            break;
+          }
+          case 'wine': {
+            // Bottle body
+            roundRect(-w * 0.45, -h * 0.65, w * 0.9, h * 0.65, 5);
+            ctx.fillStyle = '#14532d';
+            ctx.fill();
+            ctx.stroke();
+            // Neck
+            roundRect(-w * 0.2, -h, w * 0.4, h * 0.42, 3);
+            ctx.fillStyle = '#14532d';
+            ctx.fill();
+            ctx.stroke();
+            // Gold label
+            ctx.fillStyle = '#fef3c7';
+            ctx.fillRect(-w * 0.38, -h * 0.45, w * 0.76, h * 0.26);
+            ctx.strokeRect(-w * 0.38, -h * 0.45, w * 0.76, h * 0.26);
+            ctx.fillStyle = '#9f1239';
+            ctx.fillRect(-w * 0.2, -h, w * 0.4, 8);
+            break;
+          }
+          case 'pancake': {
+            for (let k = 0; k < 3; k++) {
+              const py = -5 - k * 9.5;
+              roundRect(-w * 0.48, py - 8, w * 0.96, 10, 5);
+              ctx.fillStyle = k % 2 === 0 ? '#f59e0b' : '#fbbf24';
+              ctx.fill();
+              ctx.stroke();
+            }
+            // Melting butter
+            roundRect(-7, -h - 1, 14, 7, 2);
+            ctx.fillStyle = '#fef9c3';
+            ctx.fill();
+            ctx.stroke();
+            break;
+          }
+          case 'beer': {
+            // Handle
+            ctx.beginPath();
+            ctx.arc(w * 0.36, -h * 0.48, 8, -Math.PI * 0.5, Math.PI * 0.5);
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = '#fff';
+            ctx.stroke();
+            ctx.lineWidth = 2.4;
+            ctx.strokeStyle = OUTLINE;
+            // Mug
+            roundRect(-w * 0.42, -h * 0.85, w * 0.84, h * 0.85, 5);
+            ctx.fillStyle = '#fbbf24';
+            ctx.fill();
+            ctx.stroke();
+            // Foam puffs
+            ctx.fillStyle = '#ffffff';
+            [-9, 0, 9].forEach((ox) => {
+              ctx.beginPath();
+              ctx.arc(ox, -h * 0.88, 7.5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            });
+            break;
+          }
+          case 'melon': {
+            ctx.fillStyle = '#4ade80';
+            ctx.beginPath();
+            ctx.arc(0, -h * 0.48, w * 0.46, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            // Stem T
+            ctx.beginPath();
+            ctx.moveTo(0, -h * 0.94);
+            ctx.lineTo(0, -h - 6);
+            ctx.moveTo(-7, -h - 6);
+            ctx.lineTo(7, -h - 6);
+            ctx.stroke();
+            // Net lines
+            ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(-12, -h * 0.72); ctx.lineTo(12, -h * 0.24);
+            ctx.moveTo(12, -h * 0.72); ctx.lineTo(-12, -h * 0.24);
+            ctx.stroke();
+            break;
+          }
+          case 'wholecake': {
+            roundRect(-w * 0.5, -h * 0.75, w, h * 0.75, 7);
+            ctx.fillStyle = '#fffbeb';
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#f472b6';
+            ctx.fillRect(-w * 0.47, -h * 0.42, w * 0.94, 7);
+            // Candle
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(-3.5, -h - 4, 7, h * 0.34);
+            ctx.strokeRect(-3.5, -h - 4, 7, h * 0.34);
+            const fl = Math.sin(timeSec * 16) * 2;
+            ctx.fillStyle = '#fb923c';
+            ctx.beginPath();
+            ctx.arc(fl, -h - 9, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          }
+          case 'icecream': {
+            // Cone
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-11, -20);
+            ctx.lineTo(11, -20);
+            ctx.closePath();
+            ctx.fillStyle = '#d97706';
+            ctx.fill();
+            ctx.stroke();
+            // 3 scoops
+            const scoops = [
+              { y: -25, c: '#a7f3d0' },
+              { y: -35, c: '#f9a8d4' },
+              { y: -44, c: '#fef9c3' }
+            ];
+            scoops.forEach((sc) => {
+              ctx.fillStyle = sc.c;
+              ctx.beginPath();
+              ctx.arc(0, sc.y, 10, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            });
+            break;
+          }
+          case 'cat': {
+            // Sleepy calico loaf cat!
+            roundRect(-w * 0.48, -h * 0.76, w * 0.96, h * 0.76, 13);
+            ctx.fillStyle = '#fffbeb';
+            ctx.fill();
+            ctx.stroke();
+            // Ears
+            ctx.beginPath();
+            ctx.moveTo(-16, -h * 0.72); ctx.lineTo(-12, -h - 2); ctx.lineTo(-4, -h * 0.74);
+            ctx.moveTo(4, -h * 0.74); ctx.lineTo(12, -h - 2); ctx.lineTo(16, -h * 0.72);
+            ctx.fillStyle = '#fb923c';
+            ctx.fill();
+            ctx.stroke();
+            // Happy closed eyes
+            ctx.beginPath();
+            ctx.arc(-8, -h * 0.44, 3.5, Math.PI, 0);
+            ctx.arc(8, -h * 0.44, 3.5, Math.PI, 0);
+            ctx.stroke();
+            break;
+          }
+        }
+      }
+
+      function drawWaiter() {
+        const w = state.waiter;
+        const gy = getGroundY(w.x);
+
+        ctx.save();
+        ctx.translate(w.x, gy + w.bumpY);
+
+        if (w.collapsed) {
+          ctx.translate(0, 0);
+          ctx.rotate(w.collapseT * 1.35);
+        } else {
+          ctx.translate(0, w.bobY);
+          ctx.rotate(w.lean);
+        }
+
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Ground shadow
+        ctx.save();
+        ctx.rotate(-w.lean);
+        ctx.fillStyle = 'rgba(10, 3, 20, 0.32)';
+        ctx.beginPath();
+        ctx.ellipse(0, 2 - w.bobY, 22, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Pumping cartoon legs
+        const swing = Math.sin(w.stride) * Math.min(1, Math.abs(w.vx) / 140) * 16;
+        const liftL = Math.max(0, Math.cos(w.stride)) * Math.min(1, Math.abs(w.vx) / 140) * 8;
+        const liftR = Math.max(0, -Math.cos(w.stride)) * Math.min(1, Math.abs(w.vx) / 140) * 8;
+
+        ctx.lineWidth = 6.5;
+        ctx.strokeStyle = OUTLINE;
+        ctx.beginPath();
+        ctx.moveTo(-6, -24); ctx.lineTo(-6 - swing, -3 - liftL);
+        ctx.moveTo(6, -24);  ctx.lineTo(6 + swing, -3 - liftR);
+        ctx.stroke();
+
+        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = '#312e81';
+        ctx.beginPath();
+        ctx.moveTo(-6, -24); ctx.lineTo(-6 - swing, -3 - liftL);
+        ctx.moveTo(6, -24);  ctx.lineTo(6 + swing, -3 - liftR);
+        ctx.stroke();
+
+        // Shoes
+        ctx.fillStyle = OUTLINE;
+        ctx.beginPath();
+        ctx.ellipse(-4 - swing, -2 - liftL, 7, 4, 0, 0, Math.PI * 2);
+        ctx.ellipse(8 + swing, -2 - liftR, 7, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Back balancing arm
+        const armWave = Math.sin(state.time * 12) * state.dangerRatio * 10;
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = OUTLINE;
+        ctx.beginPath();
+        ctx.moveTo(-12, -52);
+        ctx.lineTo(-28, -42 + armWave);
+        ctx.stroke();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#fff';
+        ctx.stroke();
+
+        // Tuxedo torso
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = OUTLINE;
+        roundRect(-14, -60, 28, 38, 9);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.stroke();
+
+        // Stylish dark vest
+        roundRect(-14, -58, 28, 22, 6);
+        ctx.fillStyle = '#1e1b4b';
+        ctx.fill();
+        ctx.stroke();
+
+        // Crisp white apron
+        roundRect(-13, -38, 26, 17, 4);
+        ctx.fillStyle = '#fffbeb';
+        ctx.fill();
+        ctx.stroke();
+
+        // Red bowtie
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.moveTo(0, -56); ctx.lineTo(-7, -60); ctx.lineTo(-7, -52); ctx.closePath();
+        ctx.moveTo(0, -56); ctx.lineTo(7, -60);  ctx.lineTo(7, -52);  ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Head
+        ctx.fillStyle = '#fed7aa';
+        ctx.beginPath();
+        ctx.arc(0, -76, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Slick black hair + bistro tuft
+        ctx.fillStyle = '#1e1028';
+        ctx.beginPath();
+        ctx.arc(0, -79, 16, Math.PI * 1.05, Math.PI * 1.98);
+        ctx.quadraticCurveTo(10, -90, 0, -88);
+        ctx.quadraticCurveTo(-10, -86, -16, -80);
+        ctx.fill();
+
+        // Dynamic comic face
+        const d = state.dangerRatio;
+        ctx.strokeStyle = OUTLINE;
+        ctx.fillStyle = OUTLINE;
+        if (w.collapsed) {
+          // X_X eyes
+          ctx.lineWidth = 2.2;
+          [[-6, -77], [6, -77]].forEach(([ex, ey]) => {
+            ctx.beginPath();
+            ctx.moveTo(ex - 3, ey - 3); ctx.lineTo(ex + 3, ey + 3);
+            ctx.moveTo(ex + 3, ey - 3); ctx.lineTo(ex - 3, ey + 3);
+            ctx.stroke();
+          });
+          ctx.beginPath();
+          ctx.arc(1, -69, 4, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (d >= 0.68 || w.hiccupState === 'warn') {
+          // Panicked wide eyes looking up!
+          ctx.fillStyle = '#fff';
+          ctx.beginPath();
+          ctx.arc(-5, -77, 4.5, 0, Math.PI * 2);
+          ctx.arc(6, -77, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = OUTLINE;
+          ctx.beginPath();
+          ctx.arc(-5, -79, 1.8, 0, Math.PI * 2);
+          ctx.arc(6, -79, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+          // Screaming mouth
+          ctx.fillStyle = '#e11d48';
+          ctx.beginPath();
+          ctx.ellipse(1, -68, 4.5, 3.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (d >= 0.35) {
+          // Nervous eyes
+          ctx.beginPath();
+          ctx.arc(-4, -77, 2.3, 0, Math.PI * 2);
+          ctx.arc(7, -77, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-2, -69);
+          ctx.quadraticCurveTo(2, -71, 6, -68);
+          ctx.stroke();
+        } else {
+          // Cool confident waiter smile!
+          ctx.beginPath();
+          ctx.arc(-4, -76, 2.2, 0, Math.PI * 2);
+          ctx.arc(7, -76, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(2, -71, 4.5, 0.15, Math.PI - 0.15);
+          ctx.stroke();
+        }
+
+        // Tiny classy mustache
+        ctx.fillStyle = '#1e1028';
+        ctx.beginPath();
+        ctx.ellipse(-2, -72.5, 4, 1.7, -0.2, 0, Math.PI * 2);
+        ctx.ellipse(4.5, -72.5, 4, 1.7, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Front tray-holding arm
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = OUTLINE;
+        ctx.beginPath();
+        ctx.moveTo(10, -52);
+        ctx.lineTo(22, -62);
+        ctx.lineTo(16, -76);
+        ctx.stroke();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#fff';
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      /* =====================================================================
+         9. MAIN RENDER FUNCTION
+      ===================================================================== */
+      function render() {
+        // 1. Vibrant twilight bistro sky
+        const sky = ctx.createLinearGradient(0, 0, 0, viewH);
+        sky.addColorStop(0, '#16113a');
+        sky.addColorStop(0.38, '#3f1d5c');
+        sky.addColorStop(0.68, '#b54463');
+        sky.addColorStop(0.88, '#f4a261');
+        sky.addColorStop(1, '#2b1236');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // Twinkling stars
+        for (const st of state.stars) {
+          const a = 0.35 + 0.65 * Math.abs(Math.sin(state.time * st.spd + st.phase));
+          ctx.fillStyle = `rgba(255, 248, 220, ${a})`;
+          ctx.beginPath();
+          ctx.arc(st.u * viewW, st.v * viewH, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Glowing crescent moon
+        ctx.save();
+        ctx.translate(viewW * 0.82, viewH * 0.16);
+        ctx.fillStyle = '#fef3c7';
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#241447';
+        ctx.beginPath();
+        ctx.arc(10, -6, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 2. Parallax glowing cafe skyline (slow)
+        const horizonY = viewH * 0.68;
+        const bldgW = 90;
+        const para1 = -(state.camX * 0.16) % bldgW;
+        for (let bx = para1 - bldgW; bx < viewW + bldgW; bx += bldgW) {
+          const idx = Math.round((bx - para1 + state.camX * 0.16) / bldgW);
+          const bh = 95 + Math.abs(Math.sin(idx * 2.13)) * 115;
+          ctx.fillStyle = '#24123d';
+          ctx.fillRect(bx + 2, horizonY - bh, bldgW - 4, bh + 40);
+          // Warm lit windows
+          ctx.fillStyle = 'rgba(255, 224, 130, 0.38)';
+          for (let wy = horizonY - bh + 18; wy < horizonY - 22; wy += 24) {
+            for (let wx = bx + 14; wx < bx + bldgW - 22; wx += 22) {
+              if (Math.sin(idx * 7 + wx + wy) > -0.25) {
+                ctx.fillRect(wx, wy, 12, 14);
+              }
+            }
+          }
+        }
+
+        // 3. Parallax bistro festoon string lights (medium)
+        const spanW = 160;
+        const para2 = -(state.camX * 0.42) % spanW;
+        ctx.strokeStyle = 'rgba(28, 12, 42, 0.7)';
+        ctx.lineWidth = 2;
+        for (let sx = para2 - spanW; sx < viewW + spanW; sx += spanW) {
+          const y0 = viewH * 0.40;
+          ctx.beginPath();
+          ctx.moveTo(sx, y0);
+          ctx.quadraticCurveTo(sx + spanW * 0.5, y0 + 42, sx + spanW, y0);
+          ctx.stroke();
+
+          for (let b = 1; b <= 4; b++) {
+            const t = b / 5;
+            const lx = sx + spanW * t;
+            const ly = y0 + 4 * t * (1 - t) * 21;
+            ctx.fillStyle = b % 2 === 0 ? '#ffe066' : '#ff9ebb';
+            ctx.beginPath();
+            ctx.arc(lx, ly + 4, 4.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = b % 2 === 0 ? 'rgba(255,224,102,0.22)' : 'rgba(255,158,187,0.22)';
+            ctx.beginPath();
+            ctx.arc(lx, ly + 4, 11, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 4. World-space camera transform
+        const baseScale = Math.min(viewW / 370, viewH / 650);
+        const totalScale = baseScale * state.camZoom;
+        const anchorScreenX = viewW * 0.36;
+        const anchorScreenY = viewH * 0.73;
+
+        let sx = 0;
+        let sy = 0;
+        if (state.shakeTime > 0) {
+          sx = (Math.random() - 0.5) * state.shakeMag * 2;
+          sy = (Math.random() - 0.5) * state.shakeMag * 2;
+        }
+
+        ctx.save();
+        ctx.translate(anchorScreenX + sx, anchorScreenY + sy);
+        ctx.scale(totalScale, totalScale);
+        ctx.translate(-state.camX, 0);
+
+        const leftWorld = state.camX - (anchorScreenX / totalScale) - 80;
+        const rightWorld = state.camX + ((viewW - anchorScreenX) / totalScale) + 80;
+
+        // 5. VIP Checkpoint Arches (drawn behind waiter)
+        for (const vip of state.vips) {
+          if (vip.x < leftWorld - 120 || vip.x > rightWorld + 120) continue;
+          const gy = getGroundY(vip.x);
+          ctx.save();
+          ctx.translate(vip.x, gy);
+          // Golden pillars
+          ctx.fillStyle = vip.passed ? '#4ade80' : '#fbbf24';
+          ctx.strokeStyle = OUTLINE;
+          ctx.lineWidth = 2.6;
+          roundRect(-42, -165, 10, 165, 4);
+          ctx.fill(); ctx.stroke();
+          roundRect(32, -165, 10, 165, 4);
+          ctx.fill(); ctx.stroke();
+          // Banner
+          roundRect(-50, -182, 100, 32, 10);
+          ctx.fillStyle = vip.passed ? '#16a34a' : '#e11d48';
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fffbeb';
+          ctx.font = '900 15px "M PLUS Rounded 1c", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(vip.passed ? 'DONE! ✨' : `VIP #${vip.index}`, 0, -166);
+          ctx.restore();
+        }
+
+        // 6. Rolling Bistro Floor
+        ctx.beginPath();
+        const step = 16;
+        const startX = Math.floor(leftWorld / step) * step;
+        ctx.moveTo(startX, getGroundY(startX));
+        for (let x = startX + step; x <= rightWorld + step; x += step) {
+          ctx.lineTo(x, getGroundY(x));
+        }
+        ctx.lineTo(rightWorld + step, 420);
+        ctx.lineTo(startX, 420);
+        ctx.closePath();
+
+        const floorGrad = ctx.createLinearGradient(0, -20, 0, 260);
+        floorGrad.addColorStop(0, '#4a1d3f');
+        floorGrad.addColorStop(0.18, '#2d112b');
+        floorGrad.addColorStop(1, '#140618');
+        ctx.fillStyle = floorGrad;
+        ctx.fill();
+
+        // Red-gold VIP carpet top edge
+        ctx.beginPath();
+        ctx.moveTo(startX, getGroundY(startX));
+        for (let x = startX + step; x <= rightWorld + step; x += step) {
+          ctx.lineTo(x, getGroundY(x));
+        }
+        ctx.lineWidth = 9;
+        ctx.strokeStyle = '#e11d48';
+        ctx.stroke();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#fde68a';
+        ctx.stroke();
+
+        // Distance markers every 10m
+        const firstM = Math.max(0, Math.floor(leftWorld / (10 * PX_PER_METER)) * 10);
+        const lastM = Math.ceil(rightWorld / (10 * PX_PER_METER)) * 10;
+        ctx.fillStyle = 'rgba(255, 224, 178, 0.55)';
+        ctx.font = '900 13px "M PLUS Rounded 1c", sans-serif';
+        ctx.textAlign = 'center';
+        for (let m = firstM; m <= lastM; m += 10) {
+          const mx = m * PX_PER_METER;
+          const my = getGroundY(mx);
+          ctx.fillText(m === 0 ? 'START' : `${m}m`, mx, my + 24);
+        }
+
+        // 7. Hazards (Puddles & Speed Bumps)
+        for (const h of state.hazards) {
+          if (h.x < leftWorld - 140 || h.x > rightWorld + 140) continue;
+          const gy = getGroundY(h.x);
+          if (h.type === 'puddle') {
+            ctx.save();
+            ctx.translate(h.x, gy + 1);
+            ctx.rotate(Math.atan(getGroundSlope(h.x)));
+            ctx.fillStyle = 'rgba(190, 18, 60, 0.85)';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, h.w * 0.5, 6.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#fda4af';
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.45)';
+            ctx.beginPath();
+            ctx.ellipse(-h.w * 0.2, -1.5, h.w * 0.14, 2, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          } else if (h.type === 'bump') {
+            ctx.save();
+            ctx.translate(h.x, gy);
+            ctx.rotate(Math.atan(getGroundSlope(h.x)));
+            ctx.fillStyle = '#facc15';
+            ctx.strokeStyle = OUTLINE;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.arc(0, 2, h.w * 0.45, Math.PI, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#1e1028';
+            ctx.fillRect(-5, -8, 10, 9);
+            ctx.restore();
+          }
+        }
+
+        // Persistent cake/wine splats from crashes
+        for (const sp of state.splats) {
+          const gy = getGroundY(sp.x);
+          ctx.fillStyle = sp.color;
+          ctx.beginPath();
+          ctx.ellipse(sp.x, gy + 1, sp.r, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 8. Golden Tip Coins
+        for (const c of state.coins) {
+          if (c.collected || c.x < leftWorld || c.x > rightWorld) continue;
+          const cy = getGroundY(c.x) - 46 + Math.sin(state.time * 5 + c.phase) * 5;
+          ctx.save();
+          ctx.translate(c.x, cy);
+          ctx.fillStyle = '#fde047';
+          ctx.strokeStyle = OUTLINE;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#b45309';
+          ctx.font = '900 11px "M PLUS Rounded 1c", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('★', 0, 0.5);
+          ctx.restore();
+        }
+
+        // 9. Waiter
+        drawWaiter();
+
+        // 10. Silver Tray & Stacked Tower
+        if (state.stack.length > 0 && !state.waiter.collapsed) {
+          const anchor = getTrayAnchor();
+          const baseTheta = state.stack[0].theta;
+
+          // Subtle balance arc warning behind tray when leaning
+          if (state.phase === 'playing' && state.dangerRatio > 0.25) {
+            ctx.save();
+            ctx.translate(anchor.x, anchor.y);
+            const r = 52;
+            const maxA = getDiff().maxWorldAngle;
+            ctx.beginPath();
+            ctx.arc(0, 0, r, -Math.PI / 2 - maxA, -Math.PI / 2 + maxA);
+            ctx.strokeStyle = state.dangerRatio > 0.72
+              ? `rgba(255, 77, 109, ${0.55 + 0.45 * Math.sin(state.time * 18)})`
+              : 'rgba(255, 224, 102, 0.35)';
+            ctx.lineWidth = 5;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Silver tray
+          ctx.save();
+          ctx.translate(anchor.x, anchor.y);
+          ctx.rotate(baseTheta);
+          roundRect(-34, -4, 68, 8, 4);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = OUTLINE;
+          ctx.stroke();
+          ctx.restore();
+
+          // Stacked items bottom to top
+          const slipGrace = getDiff().slipGrace;
+          for (let i = 0; i < state.stack.length; i++) {
+            const node = state.stack[i];
+            const slipRatio = Math.min(1, node.slip / slipGrace);
+            const rattleX = slipRatio > 0 ? Math.sin(state.time * 68 + i * 2) * slipRatio * 3.2 : 0;
+            const rattleA = slipRatio > 0 ? Math.cos(state.time * 58 + i) * slipRatio * 0.05 : 0;
+            ctx.save();
+            ctx.translate(node.baseX + rattleX, node.baseY);
+            ctx.rotate(node.theta + rattleA);
+            if (node.jiggle !== 0) {
+              ctx.transform(1, 0, node.jiggle, 1, 0, 0);
+            }
+            const sxScale = 1 + (1 - node.squash) * 0.45;
+            ctx.scale(sxScale, node.squash);
+            drawItemArt(node.def, state.time);
+            ctx.restore();
+          }
+        }
+
+        // 11. Tumbling crash debris
+        for (const d of state.debris) {
+          ctx.save();
+          ctx.translate(d.x, d.y);
+          ctx.rotate(d.angle);
+          ctx.translate(0, d.def.h * 0.5);
+          drawItemArt(d.def, state.time);
+          ctx.restore();
+        }
+
+        // 12. Wind streaks
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.58)';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        for (const s of state.wind.streaks) {
+          ctx.globalAlpha = Math.max(0, s.life * 1.6);
+          ctx.beginPath();
+          ctx.moveTo(s.x, s.y);
+          ctx.lineTo(s.x - state.wind.dir * s.len, s.y);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // 13. Particles
+        for (const p of state.particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          if (p.shape === 'circle') {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillRect(-p.r, -p.r * 0.5, p.r * 2, p.r);
+          }
+          ctx.restore();
+        }
+
+        // 14. Floating comic popups
+        for (const pop of state.popups) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, (pop.life / pop.maxLife) * 1.4));
+          ctx.font = '900 18px "M PLUS Rounded 1c", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 4.5;
+          ctx.strokeStyle = OUTLINE;
+          ctx.strokeText(pop.text, pop.x, pop.y);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, pop.x, pop.y);
+          ctx.restore();
+        }
+
+        // Opening 3.5s quick hint
+        if (state.phase === 'playing' && state.runTime < 3.5) {
+          const a = state.runTime < 2.5 ? 1 : 1 - (state.runTime - 2.5);
+          ctx.save();
+          ctx.globalAlpha = a;
+          ctx.font = '900 15px "M PLUS Rounded 1c", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = OUTLINE;
+          const hint = '▶ を長押しでダッシュ！傾いたら逆で戻せ！';
+          ctx.strokeText(hint, state.waiter.x + 40, getGroundY(state.waiter.x) - 210);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillText(hint, state.waiter.x + 40, getGroundY(state.waiter.x) - 210);
+          ctx.restore();
+        }
+
+        ctx.restore();
+
+        // 15. Red danger edge vignette when about to drop
+        if (state.phase === 'playing' && state.dangerRatio > 0.65) {
+          const intensity = Math.min(0.45, (state.dangerRatio - 0.65) * 1.3);
+          const vig = ctx.createRadialGradient(viewW / 2, viewH / 2, viewW * 0.25, viewW / 2, viewH / 2, Math.max(viewW, viewH) * 0.72);
+          vig.addColorStop(0, 'rgba(225, 29, 72, 0)');
+          vig.addColorStop(1, `rgba(225, 29, 72, ${intensity})`);
+          ctx.fillStyle = vig;
+          ctx.fillRect(0, 0, viewW, viewH);
+        }
+      }
+
+      /* =====================================================================
+         10. INPUT, RESIZE & CLIPBOARD SHARE
+      ===================================================================== */
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        canvas.width = Math.round(viewW * dpr);
+        canvas.height = Math.round(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function bindControlPointer(el, side) {
+        el.addEventListener('pointerdown', (e) => {
+          if (state.phase !== 'playing') return;
+          e.preventDefault();
+          sfx.init();
+          state.pointers.set(e.pointerId, side);
+          state.lastPointerSide = side;
+          try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+        const release = (e) => {
+          state.pointers.delete(e.pointerId);
+        };
+        el.addEventListener('pointerup', release);
+        el.addEventListener('pointercancel', release);
+      }
+
+      bindControlPointer(padLeftEl, 'left');
+      bindControlPointer(padRightEl, 'right');
+
+      // Also allow tapping anywhere on left/right half of the canvas for effortless play
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.phase !== 'playing') return;
+        e.preventDefault();
+        sfx.init();
+        const side = e.clientX < viewW * 0.5 ? 'left' : 'right';
+        state.pointers.set(e.pointerId, side);
+        state.lastPointerSide = side;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.pointers.has(e.pointerId) || state.phase !== 'playing') return;
+        const side = e.clientX < viewW * 0.5 ? 'left' : 'right';
+        if (state.pointers.get(e.pointerId) !== side) {
+          state.pointers.set(e.pointerId, side);
+          state.lastPointerSide = side;
+        }
+      });
+      const releaseCanvas = (e) => state.pointers.delete(e.pointerId);
+      canvas.addEventListener('pointerup', releaseCanvas);
+      canvas.addEventListener('pointercancel', releaseCanvas);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+          state.keys.left = true;
+        } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+          state.keys.right = true;
+        } else if (e.code === 'Space' || e.code === 'Enter') {
+          if (state.phase === 'start' || state.phase === 'gameover') {
+            e.preventDefault();
+            sfx.init();
+            startGame();
+          }
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') state.keys.left = false;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') state.keys.right = false;
+      });
+
+      btnStart.addEventListener('click', () => {
+        sfx.init();
+        startGame();
+      });
+
+      btnRetry.addEventListener('click', () => {
+        sfx.init();
+        startGame();
+      });
+
+      btnSound.addEventListener('click', () => {
+        const on = sfx.toggle();
+        soundIconEl.textContent = on ? '🔊' : '🔇';
+      });
+
+      diffButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sfx.init();
+          setDifficulty(btn.dataset.diff);
+          if (state.phase === 'start') setupIdleScene();
+        });
+      });
+
+      // Shareable result text copy (uses execCommand for iframe/LINE compatibility)
+      btnShare.addEventListener('click', () => {
+        const diff = getDiff();
+        const dist = state.maxDistMeters.toFixed(1);
+        const rank = getRankTitle(state.maxDistMeters);
+        const isPublicUrl = /^https?:\/\//i.test(location.href) && !/usercontent\.goog|googleusercontent/i.test(location.hostname);
+        const urlLine = isPublicUrl ? `\n${location.href}` : '';
+        const text = `🍰 グラグラ！千鳥足ウェイター（${diff.label}${diff.emoji}）\n記録：${dist}m / VIP ${state.vipCount}組 / 最高${state.maxStack}段\n称号「${rank}」\n${state.crashReason === 'timeout' ? '⏱ 時間切れでお客さんが帰った…' : `💥 ${state.victimName}から大惨事！`}${urlLine}`;
+
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('📋 コピーしたよ！LINEに貼ってね');
+        } catch (_) {
+          showToast('コピーできませんでした');
+        }
+      });
+
+      window.addEventListener('resize', resize);
+
+      /* =====================================================================
+         11. BOOTSTRAP
+      ===================================================================== */
+      let lastTs = 0;
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.033, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      window.onload = () => {
+        resize();
+        initStars();
+        setDifficulty('hard');
+        setupIdleScene();
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
