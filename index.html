@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Midnight Arcade｜スイーツ＆バー ミニゲーム集</title>
+  <meta name="description" content="スマホでそのまま遊べる！スイーツ＆バーがテーマのおもろくて難しい自作ミニゲーム全8本まとめ🍸🍰" />
+  <meta property="og:title" content="Midnight Arcade｜スイーツ＆バー ミニゲーム集" />
+  <meta property="og:description" content="スマホでそのまま遊べる！スイーツ＆バーがテーマのおもろくて難しい自作ミニゲーム全8本まとめ🍸🍰" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ja_JP" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="theme-color" content="#14081e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-deep: #12061c;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: "M PLUS Rounded 1c", system-ui, -apple-system, sans-serif;
+      color: #fff7ed;
+      background: radial-gradient(circle at 18% 8%, #4d2042 0%, #240d35 42%, #11051a 100%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: "Playfair Display", Georgia, serif;
+    }
+
+    /* Extra bottom spacing when previewed inside Gemini mobile app */
+    .page-shell {
+      padding-bottom: max(2.5rem, env(safe-area-inset-bottom));
+    }
+    html.in-embed .page-shell {
+      padding-bottom: max(6rem, calc(4.5rem + env(safe-area-inset-bottom)));
+    }
+
+    /* Ambient floating bokeh dots */
+    @keyframes floatBokeh {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-22px) scale(1.08); }
+    }
+    .bokeh-dot {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(28px);
+      opacity: 0.22;
+      pointer-events: none;
+      z-index: 0;
+      animation: floatBokeh ease-in-out infinite;
+    }
+
+    /* Tactile gold & glass button shadows */
+    .btn-gold {
+      background: linear-gradient(180deg, #ffe8a3 0%, #f59e0b 55%, #d97706 100%);
+      color: #2b1019;
+      border: 2px solid #fffbeb;
+      box-shadow: 0 5px 0 #7c2d12, 0 12px 24px rgba(245, 158, 11, 0.34), inset 0 2px 0 rgba(255, 255, 255, 0.7);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+    }
+    .btn-gold:hover { filter: brightness(1.05); }
+    .btn-gold:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #7c2d12, 0 5px 10px rgba(245, 158, 11, 0.25);
+    }
+
+    .btn-rose {
+      background: linear-gradient(180deg, #ff7aa8 0%, #e11d48 58%, #9f1239 100%);
+      color: #fff7fa;
+      border: 1.5px solid #ffe4e6;
+      box-shadow: 0 5px 0 #660d28, 0 10px 20px rgba(225, 29, 72, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+    }
+    .btn-rose:hover { filter: brightness(1.06); }
+    .btn-rose:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #660d28;
+    }
+
+    /* Game card glass surface */
+    .game-card {
+      background: linear-gradient(180deg, rgba(46, 19, 64, 0.86) 0%, rgba(22, 8, 34, 0.94) 100%);
+      border: 1.5px solid rgba(253, 230, 138, 0.28);
+      box-shadow: 0 10px 26px rgba(7, 2, 14, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .game-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(253, 230, 138, 0.65);
+      box-shadow: 0 14px 32px rgba(7, 2, 14, 0.68), 0 0 22px rgba(245, 158, 11, 0.16);
+    }
+    .game-card:active {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    /* Filter pill active state */
+    .filter-btn {
+      transition: all 0.15s ease;
+    }
+    .filter-btn.active {
+      background: linear-gradient(180deg, #fde68a, #f59e0b);
+      color: #290e17;
+      border-color: #fffbeb;
+      box-shadow: 0 3px 0 #78350f;
+    }
+
+    /* Toast slide transition */
+    #toast {
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #toast.hide {
+      opacity: 0;
+      transform: translate(-50%, -12px) scale(0.95);
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    /* Roulette modal card spin pop */
+    @keyframes slotPop {
+      0% { transform: scale(0.9); }
+      60% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+    .slot-pop {
+      animation: slotPop 0.18s ease-out;
+    }
+  </style>
+
+  <script>
+    // Detect Gemini preview / iframe embed to add bottom clearance for the floating Gemini button
+    try {
+      const h = location.hostname || '';
+      const isEmbed = window.self !== window.top || location.protocol !== 'https:' || /usercontent\.goog|googleusercontent|gemini\.google\.com/i.test(h);
+      if (isEmbed) document.documentElement.classList.add('in-embed');
+    } catch (_) {
+      document.documentElement.classList.add('in-embed');
+    }
+  </script>
+</head>
+<body class="antialiased selection:bg-amber-300 selection:text-rose-950">
+
+  <!-- Soft ambient lounge bokeh background -->
+  <div id="bokeh-layer" aria-hidden="true"></div>
+
+  <!-- Floating Toast Notification -->
+  <div id="toast" class="hide fixed left-1/2 z-50 px-4 py-2 rounded-full bg-[#240d35]/95 border-2 border-amber-200 text-xs sm:text-sm font-black text-amber-100 shadow-2xl whitespace-nowrap" style="top: max(1rem, env(safe-area-inset-top));">
+    コピーしました！
+  </div>
+
+  <!-- Main Content Container -->
+  <div class="page-shell relative z-10 w-full max-w-[920px] mx-auto px-3.5 sm:px-6" style="padding-top: max(1.25rem, env(safe-area-inset-top));">
+
+    <!-- Hero Header -->
+    <header class="relative overflow-hidden rounded-[32px] p-5 sm:p-7 mb-5 bg-gradient-to-br from-[#3a1650]/90 via-[#240c36]/92 to-[#170624]/95 border-2 border-amber-200/45 shadow-2xl text-center">
+      <!-- Decorative top glint -->
+      <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[340px] h-[180px] rounded-full bg-amber-300/20 blur-3xl"></div>
+
+      <div class="relative z-10 flex flex-col items-center">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-300/50 text-[10px] sm:text-xs font-black tracking-[0.2em] text-rose-200 mb-2">
+          <span>🍸</span>
+          <span>SWEETS &amp; BAR ARCADE</span>
+          <span>🍰</span>
+        </div>
+
+        <h1 class="font-display italic font-bold text-4xl sm:text-5xl tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-rose-200 to-amber-300 drop-shadow mb-2">
+          Midnight Arcade
+        </h1>
+
+        <p class="text-xs sm:text-sm font-bold text-amber-50/90 leading-relaxed max-w-[460px] mb-4">
+          スマホ1台ですぐ遊べる、スイーツ＆お酒の自作ミニゲーム集。<br class="hidden sm:inline" />
+          1人で限界に挑戦しても、友達と回して対戦してもOK！
+        </p>
+
+        <!-- Stats Pills -->
+        <div class="flex flex-wrap items-center justify-center gap-2 mb-5">
+          <div class="px-3 py-1 rounded-full bg-black/40 border border-amber-200/30 text-[11px] font-black text-amber-200">
+            🎮 全 <span id="stat-total" class="text-sm text-white tabular-nums">8</span> 本収録
+          </div>
+          <div class="px-3 py-1 rounded-full bg-black/40 border border-emerald-300/30 text-[11px] font-black text-emerald-200">
+            🏆 記録あり <span id="stat-played" class="text-sm text-white tabular-nums">0</span> / 7
+          </div>
+          <div class="px-3 py-1 rounded-full bg-black/40 border border-sky-300/30 text-[11px] font-black text-sky-200">
+            📱 無料・インストール不要
+          </div>
+        </div>
+
+        <!-- Primary Action Buttons -->
+        <div class="w-full max-w-[400px] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button id="btn-random" type="button" class="btn-gold rounded-full py-3 px-5 text-sm sm:text-base font-black flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>🎲</span>
+            <span>おまかせで遊ぶ</span>
+          </button>
+          <button id="btn-share-site" type="button" class="btn-rose rounded-full py-3 px-5 text-sm sm:text-base font-black flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>📤</span>
+            <span>このサイトを共有</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Category Filter Bar -->
+    <nav aria-label="ゲームカテゴリ" class="flex items-center justify-start sm:justify-center gap-2 overflow-x-auto pb-2 mb-3 no-scrollbar">
+      <button type="button" class="filter-btn active shrink-0 rounded-full px-4 py-1.5 text-xs font-black border border-amber-200/30 bg-black/35 text-amber-100 cursor-pointer" data-filter="all">
+        すべて (8)
+      </button>
+      <button type="button" class="filter-btn shrink-0 rounded-full px-4 py-1.5 text-xs font-black border border-amber-200/30 bg-black/35 text-amber-100 cursor-pointer" data-filter="solo">
+        🎯 1人チャレンジ (6)
+      </button>
+      <button type="button" class="filter-btn shrink-0 rounded-full px-4 py-1.5 text-xs font-black border border-amber-200/30 bg-black/35 text-amber-100 cursor-pointer" data-filter="party">
+        👥 みんなで対戦 (2)
+      </button>
+      <button type="button" class="filter-btn shrink-0 rounded-full px-4 py-1.5 text-xs font-black border border-amber-200/30 bg-black/35 text-amber-100 cursor-pointer" data-filter="action">
+        💥 物理・アクション (4)
+      </button>
+    </nav>
+
+    <!-- Preview Mode Notice (shown only inside Gemini iframe/preview) -->
+    <div id="embed-note" class="hidden mb-4 rounded-2xl px-4 py-2.5 bg-amber-400/15 border border-amber-300/45 text-[11px] sm:text-xs font-bold text-amber-100 text-center">
+      👀 プレビュー表示中：GitHubの <code class="px-1.5 py-0.5 rounded bg-black/40 text-amber-200">games / index.html</code> として保存すると、全ゲームのハイスコアも自動で表示されます！
+    </div>
+
+    <!-- Games Grid -->
+    <main id="games-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4" aria-label="ミニゲーム一覧"></main>
+
+    <!-- Footer -->
+    <footer class="mt-8 pt-5 border-t border-amber-200/15 text-center space-y-2">
+      <p class="text-[11px] font-bold text-amber-100/65">
+        💡 ハイスコアはお使いのスマホ・ブラウザに自動保存されます
+      </p>
+      <p class="font-display italic text-xs text-amber-200/50 tracking-wider">
+        Midnight Arcade — Created for Fun
+      </p>
+    </footer>
+  </div>
+
+  <!-- Random Game Roulette Modal -->
+  <div id="roulette-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="w-full max-w-[340px] rounded-[30px] p-5 bg-gradient-to-b from-[#34144a] to-[#170624] border-2 border-amber-200 shadow-2xl text-center">
+      <div class="text-xs font-black tracking-[0.2em] text-amber-300 mb-1">TODAY'S PICK</div>
+      <h2 id="rm-heading" class="text-lg font-black text-white mb-3">ルーレット回転中…🎲</h2>
+
+      <div id="rm-card" class="rounded-2xl p-4 mb-4 bg-black/40 border border-amber-200/35 flex flex-col items-center">
+        <div id="rm-thumb" class="w-20 h-20 rounded-2xl flex items-center justify-center mb-2.5 shadow-lg overflow-hidden"></div>
+        <div id="rm-title" class="text-lg font-black text-amber-200 leading-tight mb-1">---</div>
+        <div id="rm-tagline" class="text-xs font-bold text-rose-100/85 leading-snug">どれが当たるかな？</div>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <a id="rm-play" href="#" class="btn-gold rounded-full py-3 text-base font-black block pointer-events-none opacity-60">
+          これを遊ぶ！ ▶
+        </a>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="rm-reroll" type="button" class="rounded-full py-2 text-xs font-black bg-white/10 border border-amber-200/40 text-amber-100 hover:bg-white/15 cursor-pointer">
+            🎲 もう1回
+          </button>
+          <button id="rm-close" type="button" class="rounded-full py-2 text-xs font-black bg-black/40 border border-white/20 text-white/80 hover:bg-black/60 cursor-pointer">
+            閉じる
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+         1. ENVIRONMENT & BASE URL
+      ===================================================================== */
+      const PUBLIC_BASE = 'https://syoujishimada78-commits.github.io/games/';
+      const IS_EMBED = document.documentElement.classList.contains('in-embed');
+      const IS_LIVE_SITE = !IS_EMBED && /^https?:$/i.test(location.protocol);
+
+      /* =====================================================================
+         2. CUSTOM INLINE SVG THUMBNAILS (Self-contained, crisp on Retina)
+      ===================================================================== */
+      const THUMBS = {
+        dolce: `
+          <svg viewBox="0 0 80 80" class="w-full h-full">
+            <defs><linearGradient id="g-dolce" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#831843"/><stop offset="100%" stop-color="#2e1065"/></linearGradient></defs>
+            <rect width="80" height="80" fill="url(#g-dolce)"/>
+            <circle cx="24" cy="24" r="10" fill="#fb7185" stroke="#fecdd3" stroke-width="2"/>
+            <circle cx="56" cy="26" r="12" fill="#fde047" stroke="#fef9c3" stroke-width="2"/>
+            <circle cx="40" cy="52" r="20" fill="#f472b6" stroke="#fde68a" stroke-width="2.5"/>
+            <rect x="27" y="47" width="26" height="14" rx="4" fill="#fffbeb"/>
+            <rect x="27" y="53" width="26" height="3.5" fill="#fb7185"/>
+            <circle cx="34" cy="44" r="3" fill="#e11d48"/>
+            <circle cx="46" cy="44" r="3" fill="#e11d48"/>
+            <rect x="38.5" y="34" width="3" height="10" rx="1" fill="#fef08a"/>
+            <circle cx="40" cy="31" r="2.8" fill="#fb923c"/>
+          </svg>`,
+        waiter: `
+          <svg viewBox="0 0 80 80" class="w-full h-full">
+            <defs><linearGradient id="g-wait" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#311042"/><stop offset="100%" stop-color="#b45309"/></linearGradient></defs>
+            <rect width="80" height="80" fill="url(#g-wait)"/>
+            <g transform="translate(40 60) rotate(-14)">
+              <rect x="-22" y="-3" width="44" height="6" rx="3" fill="#e2e8f0" stroke="#1e1028" stroke-width="2"/>
+              <g transform="translate(0 -3) rotate(10)">
+                <rect x="-14" y="-16" width="28" height="16" rx="3" fill="#fffbeb" stroke="#1e1028" stroke-width="2"/>
+                <rect x="-13" y="-10" width="26" height="4" fill="#fb7185"/>
+                <g transform="translate(0 -16) rotate(12)">
+                  <path d="M-11 0 L-8 -13 Q0 -16 8 -13 L11 0 Z" fill="#fde047" stroke="#1e1028" stroke-width="2"/>
+                  <path d="M-8 -9 L-8 -13 Q0 -16 8 -13 L8 -9 Q0 -6 -8 -9 Z" fill="#92400e"/>
+                  <circle cx="0" cy="-21" r="6" fill="#38bdf8" stroke="#1e1028" stroke-width="2"/>
+                </g>
+              </g>
+            </g>
+            <text x="58" y="24" font-size="16">💦</text>
+          </svg>`,
+        pour: `
+          <svg viewBox="0 0 80 80" class="w-full h-full">
+            <defs><linearGradient id="g-pour" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#4c0519"/></linearGradient></defs>
+            <rect width="80" height="80" fill="url(#g-pour)"/>
+            <path d="M22 24 Q40 10 58 24 Z" fill="#e11d48"/>
+            <path d="M22 24 L26 60 Q27 65 40 65 Q53 65 54 60 L58 24 Z" fill="#be123c" stroke="#fff" stroke-width="2.6"/>
+            <path d="M28 19 Q36 14 44 17" stroke="#fda4af" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+            <line x1="16" y1="30" x2="64" y2="30" stroke="#6ee7b7" stroke-width="2" stroke-dasharray="4 3"/>
+            <text x="40" y="50" text-anchor="middle" fill="#fde047" font-size="13" font-weight="900">99.9%</text>
+          </svg>`,
+        pudding: `
+          <svg viewBox="0 0 80 80" class="w-full h-full">
+            <defs><linearGradient id="g-pud" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef3c7"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs>
+            <rect width="80" height="80" fill="url(#g-pud)"/>
+            <rect x="0" y="60" width="80" height="20" fill="#92400e"/>
+            <ellipse cx="16" cy="40" rx="18" ry="10" fill="#cbd5e1" stroke="#1e293b" stroke-width="2.4" transform="rotate(-10 16 40)"/>
+            <g transform="translate(50 58) skewX(-10)">
+              <path d="M-20 0 L-14 -28 Q0 -33 14 -28 L20 0 Z" fill="#fde047" stroke="#4a1e0a" stroke-width="2.6"/>
+              <path d="M-14 -18 L-14 -28 Q0 -33 14 -28 L14 -18 Q7 -13 0 -18 Q-7 -13 -14 -18 Z" fill="#78350f" stroke="#4a1e0a" stroke-width="2"/>
+              <circle cx="-5" cy="-10" r="2.2" fill="#4a1e0a"/>
+              <circle cx="7" cy="-10" r="2.2" fill="#4a1e0a"/>
+            </g>
+          </svg>`,
+        cloth: `
+          <svg viewBox="0 0 80 80" class="w-full h-full">
+            <defs><linearGradient id="g-cloth" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4c0519"/><stop offset="100%" stop-color="#1f0812"/></linearGradient></defs>
+            <rect width="80" height="80" fill="url(#g-cloth)"/>
+            <rect x="10" y="48" width="60" height="8" rx="3" fill="#78350f" stroke="#14040a" stroke-width="2"/>
+            <path d="M18 48 Q46 42 74 48 L74 66 Q62 72 50 66 Q38 72 26 66 L18 66 Z" fill="#e11d48" stroke="#14040a" stroke-width="2"/>
+            <line x1="22" y1="62" x2="72" y2="62" stroke="#fde047" stroke-width="2.5"/>
+            <path d="M22 46 L22 34 M17 46 L27 46 M16 20 L28 20 Q29 34 22 34 Q15 34 16 20 Z" fill="#fde047" stroke="#fff" stroke-width="2"/>
+            <rect x="34" y="28" width="24" height="18" rx="4" fill="#fffbeb" stroke="#14040a" stroke-width="2"/>
+            <circle cx="46" cy="24" r="4" fill="#e11d48"/>
+            <path d="M62 40 L76 40 M66 34 L74 34" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>`,
+        bite: `
+          <svg viewBox="0 0 80 80" class="w-full h-full">
+            <defs><linearGradient id="g-bite" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffe4e6"/><stop offset="100%" stop-color="#fda4af"/></linearGradient></defs>
+            <rect width="80" height="80" fill="url(#g-bite)"/>
+            <circle cx="40" cy="24" r="14" fill="#fff" stroke="#421912" stroke-width="2.2"/>
+            <circle cx="40" cy="34" r="10" fill="#fed7aa" stroke="#421912" stroke-width="2.2"/>
+            <circle cx="36" cy="33" r="1.8" fill="#421912"/>
+            <circle cx="44" cy="33" r="1.8" fill="#421912"/>
+            <ellipse cx="40" cy="60" rx="22" ry="15" fill="#fed7aa" stroke="#421912" stroke-width="2.4"/>
+            <circle cx="20" cy="63" r="9" fill="#fda4af" stroke="#421912" stroke-width="2.2"/>
+            <circle cx="60" cy="63" r="9" fill="#fda4af" stroke="#421912" stroke-width="2.2"/>
+            <circle cx="33" cy="56" r="2.4" fill="#421912"/>
+            <circle cx="47" cy="56" r="2.4" fill="#421912"/>
+            <circle cx="49" cy="64" r="3" fill="#fff"/>
+          </svg>`,
+        champagne: `
+          <svg viewBox="0 0 80 80" class="w-full h-full">
+            <defs><linearGradient id="g-cham" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#581c87"/><stop offset="100%" stop-color="#9f1239"/></linearGradient></defs>
+            <rect width="80" height="80" fill="url(#g-cham)"/>
+            <g transform="translate(40 48) rotate(18)">
+              <path d="M-5 -28 L5 -28 L7 -10 Q18 -2 18 14 L18 28 Q18 34 10 34 L-10 34 Q-18 34 -18 28 L-18 14 Q-18 -2 -7 -10 Z" fill="#14532d" stroke="#fde68a" stroke-width="2.4"/>
+              <rect x="-7" y="-28" width="14" height="16" fill="#fde047"/>
+              <polygon points="0,2 10,8 8,22 0,27 -8,22 -10,8" fill="#fef08a"/>
+            </g>
+            <circle cx="54" cy="14" r="5" fill="#d97706" stroke="#fff" stroke-width="1.6"/>
+            <circle cx="46" cy="20" r="3.5" fill="#fff"/>
+            <circle cx="62" cy="24" r="3" fill="#fde047"/>
+            <circle cx="38" cy="14" r="2.5" fill="#fef08a"/>
+          </svg>`,
+        slide: `
+          <svg viewBox="0 0 80 80" class="w-full h-full">
+            <defs><linearGradient id="g-slide" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs>
+            <rect width="80" height="80" fill="url(#g-slide)"/>
+            <rect x="18" y="8" width="44" height="64" rx="4" fill="#632c1d" stroke="#fde68a" stroke-width="2.5"/>
+            <line x1="18" y1="8" x2="62" y2="8" stroke="#fb7185" stroke-width="3.5"/>
+            <line x1="18" y1="72" x2="62" y2="72" stroke="#38bdf8" stroke-width="3.5"/>
+            <ellipse cx="40" cy="40" rx="12" ry="7" fill="#7dd3fc" opacity="0.5"/>
+            <circle cx="34" cy="22" r="9" fill="#fb7185" stroke="#fff" stroke-width="2.2"/>
+            <circle cx="46" cy="58" r="9" fill="#38bdf8" stroke="#fff" stroke-width="2.2"/>
+            <text x="40" y="44" text-anchor="middle" font-size="14">💥</text>
+          </svg>`
+      };
+
+      /* =====================================================================
+         3. GAME CATALOG (Matches exact nested repo paths + root fallbacks)
+      ===================================================================== */
+      const CHAIN = 'wobble-waiter/pour-limit/runaway-pudding/tablecloth-pull/';
+
+      const GAMES = [
+        {
+          id: 'dolce',
+          title: 'Midnight Dolce',
+          subtitle: 'スイーツ＆バー・マージ',
+          desc: 'フルーツ・ケーキ・お酒をくっつけて特製ホールケーキを目指す夜のラウンジ風落ちものパズル。',
+          tags: ['パズル', '1人用'],
+          categories: ['solo'],
+          badge: '第1作',
+          badgeClass: 'bg-pink-400/20 border-pink-300/50 text-pink-200',
+          thumb: THUMBS.dolce,
+          candidates: ['midnight-dolce/dolce/', 'midnight-dolce/'],
+          getRecord: () => {
+            const vals = [
+              readNum('midnight_dolce_best_v1'),
+              readNum('midnight_dolce_best_hard_v1'),
+              readNum('midnight_dolce_best_master_v1')
+            ];
+            const best = Math.max(0, ...vals);
+            return best > 0 ? { text: `BEST ${Math.round(best).toLocaleString()}`, played: true } : null;
+          }
+        },
+        {
+          id: 'waiter',
+          title: 'グラグラ！千鳥足ウェイター',
+          subtitle: '激ムズ物理バランス配達',
+          desc: 'ケーキとお酒の山をお盆で運べ！加減速・強風・しゃっくりに耐えてVIPテーブルへダッシュ。',
+          tags: ['物理', '1人用'],
+          categories: ['solo', 'action'],
+          badge: '人気',
+          badgeClass: 'bg-amber-400/25 border-amber-300/60 text-amber-200',
+          thumb: THUMBS.waiter,
+          candidates: ['wobble-waiter/'],
+          getRecord: () => {
+            const best = Math.max(
+              0,
+              readNum('wobble_waiter_best_v1_normal'),
+              readNum('wobble_waiter_best_v1_hard'),
+              readNum('wobble_waiter_best_v1_extreme')
+            );
+            return best > 0 ? { text: `BEST ${best.toFixed(1)}m`, played: true } : null;
+          }
+        },
+        {
+          id: 'pour',
+          title: 'ギリギリ！表面張力バーテンダー',
+          subtitle: '長押し1回勝負チキンレース',
+          desc: 'あふれる直前まで注げ！止めた後に膨らむ泡、落ちる氷、お客のくしゃみに耐えて99.9%を狙え。',
+          tags: ['タイミング', '1人用'],
+          categories: ['solo'],
+          badge: '激ムズ',
+          badgeClass: 'bg-rose-500/25 border-rose-300/60 text-rose-200',
+          thumb: THUMBS.pour,
+          candidates: ['wobble-waiter/pour-limit/', 'pour-limit/', 'pour2/'],
+          getRecord: () => {
+            const streak = Math.max(
+              0,
+              readNum('pour_limit_v1_normal_streak'),
+              readNum('pour_limit_v1_hard_streak'),
+              readNum('pour_limit_v1_extreme_streak')
+            );
+            const pct = Math.max(
+              0,
+              readNum('pour_limit_v1_normal_pct'),
+              readNum('pour_limit_v1_hard_pct'),
+              readNum('pour_limit_v1_extreme_pct')
+            );
+            if (streak > 0 || pct > 0) {
+              return { text: `BEST ${Math.round(streak)}杯 / ${pct.toFixed(1)}%`, played: true };
+            }
+            return null;
+          }
+        },
+        {
+          id: 'pudding',
+          title: 'ぷるぷる！プリン大脱走',
+          subtitle: '軟体ジャンプアクション',
+          desc: '巨大プリンになって迫る銀のスプーンから逃げ切れ！カラメルで加速、ホイップで大ジャンプ。',
+          tags: ['アクション', '1人用'],
+          categories: ['solo', 'action'],
+          badge: 'かわいい',
+          badgeClass: 'bg-yellow-400/25 border-yellow-300/60 text-yellow-200',
+          thumb: THUMBS.pudding,
+          candidates: ['wobble-waiter/pour-limit/runaway-pudding/', 'runaway-pudding/', 'pudding2/'],
+          getRecord: () => {
+            const best = Math.max(
+              0,
+              readNum('runaway_pudding_v1_normal'),
+              readNum('runaway_pudding_v1_hard'),
+              readNum('runaway_pudding_v1_extreme')
+            );
+            return best > 0 ? { text: `BEST ${Math.round(best)}m`, played: true } : null;
+          }
+        },
+        {
+          id: 'cloth',
+          title: '奇跡のテーブルクロス引き',
+          subtitle: '一発勝負シュパッ物理',
+          desc: '弱すぎると全滅、強すぎると天井のシャンデリアに激突！熟睡ネコを起こさず引き抜け。',
+          tags: ['物理', '1人用'],
+          categories: ['solo', 'action'],
+          badge: '爆笑',
+          badgeClass: 'bg-orange-400/25 border-orange-300/60 text-orange-200',
+          thumb: THUMBS.cloth,
+          candidates: [CHAIN, 'tablecloth-pull/', 'cloth2/'],
+          getRecord: () => {
+            const best = Math.max(
+              0,
+              readNum('tablecloth_pull_v1_normal'),
+              readNum('tablecloth_pull_v1_hard'),
+              readNum('tablecloth_pull_v1_extreme')
+            );
+            return best > 0 ? { text: `BEST ${Math.round(best)}連続`, played: true } : null;
+          }
+        },
+        {
+          id: 'bite',
+          title: 'コソコソ！つまみ食いチャレンジ',
+          subtitle: 'ほっぺパンパン心理戦',
+          desc: 'パティシエがよそ見している間に高級ケーキを盗み食い！フェイント・スマホ通知・二度見に注意。',
+          tags: ['心理戦', '1人用'],
+          categories: ['solo'],
+          badge: 'ハラハラ',
+          badgeClass: 'bg-fuchsia-400/25 border-fuchsia-300/60 text-fuchsia-200',
+          thumb: THUMBS.bite,
+          candidates: [
+            CHAIN + 'sneaky-bite/',
+            'sneaky-bite/'
+          ],
+          getRecord: () => {
+            const best = Math.max(
+              0,
+              readNum('sneaky_bite_v1_normal'),
+              readNum('sneaky_bite_v1_hard'),
+              readNum('sneaky_bite_v1_extreme')
+            );
+            return best > 0 ? { text: `BEST ¥${Math.round(best).toLocaleString()}`, played: true } : null;
+          }
+        },
+        {
+          id: 'champagne',
+          title: 'シャンパン・ロシアンルーレット',
+          subtitle: '2〜6人交代＆CPU戦',
+          desc: 'スマホを回して1〜3回シャカシャカ！膨らむボトルと駆け引きカード、罰ゲームお題ルーレット付き。',
+          tags: ['パーティ', '2〜6人'],
+          categories: ['party'],
+          badge: 'みんなで',
+          badgeClass: 'bg-purple-400/25 border-purple-300/60 text-purple-200',
+          thumb: THUMBS.champagne,
+          candidates: [
+            CHAIN + 'sneaky-bite/champagne-roulette/',
+            'champagne-roulette/',
+            'sneaky-bite/champagne-roulette/'
+          ],
+          getRecord: () => ({ text: '2〜6人 / vs CPU', played: false, isInfo: true })
+        },
+        {
+          id: 'slide',
+          title: 'グラス・チキンレース',
+          subtitle: '同時発射 1画面2人対戦',
+          desc: '2人揃ったら「せーの！」で同時発射！向こう側の崖ギリギリで止めろ。撃墜KO＆CPU戦も搭載。',
+          tags: ['対戦', '1〜2人'],
+          categories: ['party', 'action'],
+          badge: 'NEW ✨',
+          badgeClass: 'bg-sky-400/25 border-sky-300/60 text-sky-200',
+          thumb: THUMBS.slide,
+          candidates: [
+            CHAIN + 'sneaky-bite/champagne-roulette/glass-slide/',
+            'glass-slide/',
+            'champagne-roulette/glass-slide/',
+            'sneaky-bite/champagne-roulette/glass-slide/'
+          ],
+          getRecord: () => {
+            const cm = readNum('glass_slide_v1_best_cm', Infinity);
+            const wins = readNum('glass_slide_v1_cpu_wins', 0);
+            if (Number.isFinite(cm) && cm > 0) {
+              const winPart = wins > 0 ? ` / ${Math.round(wins)}勝` : '';
+              return { text: `最接近 ${cm.toFixed(1)}cm${winPart}`, played: true };
+            }
+            if (wins > 0) return { text: `CPU ${Math.round(wins)}勝`, played: true };
+            return null;
+          }
+        }
+      ];
+
+      /* =====================================================================
+         4. STATE & HELPERS
+      ===================================================================== */
+      let activeFilter = 'all';
+      const resolvedUrls = new Map(); // id -> { url, available }
+      let toastTimer = null;
+      let rouletteInterval = null;
+      let roulettePick = null;
+
+      function readNum(key, fallback = 0) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (raw === null || raw === '') return fallback;
+          const n = parseFloat(raw);
+          return Number.isFinite(n) ? n : fallback;
+        } catch (_) {
+          return fallback;
+        }
+      }
+
+      function getGameHref(game) {
+        const res = resolvedUrls.get(game.id);
+        const rel = res ? res.url : game.candidates[0];
+        return IS_LIVE_SITE ? rel : (PUBLIC_BASE + rel);
+      }
+
+      function showToast(msg, duration = 2200) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hide');
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove('show');
+          el.classList.add('hide');
+        }, duration);
+      }
+
+      function copyText(text, successMsg) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(successMsg);
+        } catch (_) {
+          showToast('コピーできませんでした');
+        }
+      }
+
+      function buildBokeh() {
+        const layer = document.getElementById('bokeh-layer');
+        const colors = ['#fde68a', '#ff8fab', '#c084fc', '#38bdf8', '#fb923c'];
+        for (let i = 0; i < 12; i++) {
+          const dot = document.createElement('div');
+          dot.className = 'bokeh-dot';
+          const size = 90 + Math.random() * 140;
+          dot.style.width = `${size}px`;
+          dot.style.height = `${size}px`;
+          dot.style.left = `${Math.random() * 100}%`;
+          dot.style.top = `${Math.random() * 100}%`;
+          dot.style.background = colors[i % colors.length];
+          dot.style.animationDuration = `${7 + Math.random() * 8}s`;
+          dot.style.animationDelay = `${-Math.random() * 8}s`;
+          layer.appendChild(dot);
+        }
+      }
+
+      /* =====================================================================
+         5. RENDER GAME CARDS & RECORDS
+      ===================================================================== */
+      function renderGames() {
+        const grid = document.getElementById('games-grid');
+        grid.innerHTML = '';
+
+        let playedCount = 0;
+        GAMES.forEach((g) => {
+          const rec = g.getRecord ? g.getRecord() : null;
+          if (rec && rec.played) playedCount += 1;
+        });
+        document.getElementById('stat-played').textContent = String(playedCount);
+
+        const list = GAMES.filter((g) => activeFilter === 'all' || g.categories.includes(activeFilter));
+
+        list.forEach((game) => {
+          const rec = game.getRecord ? game.getRecord() : null;
+          const status = resolvedUrls.get(game.id);
+          const isUnavailable = status && status.available === false;
+          const href = getGameHref(game);
+
+          const card = document.createElement('a');
+          card.href = href;
+          if (!IS_LIVE_SITE) {
+            card.target = '_blank';
+            card.rel = 'noopener noreferrer';
+          }
+          card.className = `game-card group rounded-[26px] p-3.5 sm:p-4 flex items-center gap-3.5 text-left ${isUnavailable ? 'opacity-60' : ''}`;
+          card.dataset.gameId = game.id;
+
+          if (isUnavailable) {
+            card.addEventListener('click', (e) => {
+              e.preventDefault();
+              showToast(`📂 「${game.title}」はまだ未公開です（少し待ってから更新してね）`);
+            });
+          }
+
+          const recordPill = rec
+            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black tabular-nums ${rec.isInfo ? 'bg-sky-400/15 border border-sky-300/40 text-sky-200' : 'bg-emerald-400/15 border border-emerald-300/45 text-emerald-200'}">${rec.isInfo ? '👥' : '🏆'} ${rec.text}</span>`
+            : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/5 border border-white/10 text-amber-100/55">未プレイ</span>`;
+
+          const statusPill = isUnavailable
+            ? `<span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-slate-500/30 border border-slate-300/40 text-slate-200">未公開</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-[9px] font-black border ${game.badgeClass}">${game.badge}</span>`;
+
+          card.innerHTML = `
+            <div class="w-[78px] h-[78px] sm:w-[88px] sm:h-[88px] shrink-0 rounded-2xl overflow-hidden border-2 border-amber-200/45 shadow-lg group-hover:scale-105 transition-transform">
+              ${game.thumb}
+            </div>
+            <div class="min-w-0 flex-1 flex flex-col gap-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${statusPill}
+                ${game.tags.map((t) => `<span class="text-[10px] font-extrabold text-amber-100/70">#${t}</span>`).join('')}
+              </div>
+              <h2 class="text-sm sm:text-base font-black text-white leading-snug truncate group-hover:text-amber-200 transition-colors">
+                ${game.title}
+              </h2>
+              <p class="text-[11px] font-medium text-amber-50/75 leading-snug line-clamp-2">
+                ${game.desc}
+              </p>
+              <div class="mt-1 flex items-center justify-between gap-2">
+                ${recordPill}
+                <span class="shrink-0 inline-flex items-center gap-0.5 text-[11px] font-black text-amber-300 group-hover:translate-x-0.5 transition-transform">
+                  ${isUnavailable ? '準備中' : 'あそぶ ▶'}
+                </span>
+              </div>
+            </div>
+          `;
+
+          grid.appendChild(card);
+        });
+      }
+
+      /* =====================================================================
+         6. AUTOMATIC PATH DISCOVERY (Handles nested folders on GitHub Pages)
+      ===================================================================== */
+      async function probeGameUrls() {
+        if (!IS_LIVE_SITE) return;
+        await Promise.all(GAMES.map(async (game) => {
+          for (const rel of game.candidates) {
+            try {
+              const res = await fetch(rel + 'index.html', { method: 'HEAD', cache: 'no-store' });
+              if (res.ok) {
+                resolvedUrls.set(game.id, { url: rel, available: true });
+                return;
+              }
+            } catch (_) {
+              // Ignore network glitches and continue checking
+            }
+          }
+          resolvedUrls.set(game.id, { url: game.candidates[0], available: false });
+        }));
+        renderGames();
+      }
+
+      /* =====================================================================
+         7. RANDOM GAME ROULETTE MODAL
+      ===================================================================== */
+      const modal = document.getElementById('roulette-modal');
+      const rmHeading = document.getElementById('rm-heading');
+      const rmCard = document.getElementById('rm-card');
+      const rmThumb = document.getElementById('rm-thumb');
+      const rmTitle = document.getElementById('rm-title');
+      const rmTagline = document.getElementById('rm-tagline');
+      const rmPlay = document.getElementById('rm-play');
+
+      function showSlotGame(game) {
+        rmThumb.innerHTML = game.thumb;
+        rmTitle.textContent = game.title;
+        rmTagline.textContent = game.subtitle;
+        rmCard.classList.remove('slot-pop');
+        void rmCard.offsetWidth;
+        rmCard.classList.add('slot-pop');
+      }
+
+      function spinRoulette() {
+        clearInterval(rouletteInterval);
+        const pool = GAMES.filter((g) => {
+          const st = resolvedUrls.get(g.id);
+          return !st || st.available !== false;
+        });
+        const list = pool.length > 0 ? pool : GAMES;
+
+        modal.classList.remove('hidden');
+        rmHeading.textContent = 'ルーレット回転中…🎲';
+        rmPlay.classList.add('pointer-events-none', 'opacity-60');
+
+        let ticks = 0;
+        const maxTicks = 14;
+        rouletteInterval = setInterval(() => {
+          ticks += 1;
+          const pick = list[Math.floor(Math.random() * list.length)];
+          showSlotGame(pick);
+          if (ticks >= maxTicks) {
+            clearInterval(rouletteInterval);
+            roulettePick = pick;
+            rmHeading.textContent = '✨ これに決まり！！ ✨';
+            rmPlay.href = getGameHref(pick);
+            if (!IS_LIVE_SITE) {
+              rmPlay.target = '_blank';
+              rmPlay.rel = 'noopener noreferrer';
+            } else {
+              rmPlay.removeAttribute('target');
+            }
+            rmPlay.classList.remove('pointer-events-none', 'opacity-60');
+          }
+        }, 75);
+      }
+
+      function closeRoulette() {
+        clearInterval(rouletteInterval);
+        modal.classList.add('hidden');
+      }
+
+      /* =====================================================================
+         8. EVENT LISTENERS & BOOTSTRAP
+      ===================================================================== */
+      document.querySelectorAll('.filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.filter;
+          document.querySelectorAll('.filter-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          renderGames();
+        });
+      });
+
+      document.getElementById('btn-random').addEventListener('click', spinRoulette);
+      document.getElementById('rm-reroll').addEventListener('click', spinRoulette);
+      document.getElementById('rm-close').addEventListener('click', closeRoulette);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeRoulette();
+      });
+
+      document.getElementById('btn-share-site').addEventListener('click', () => {
+        const shareUrl = IS_LIVE_SITE ? location.href.split('#')[0] : PUBLIC_BASE;
+        const text = `🍸 自作ミニゲーム集『Midnight Arcade』\nスイーツ＆バーがテーマの激ムズ＆対戦ゲーム全8本！スマホでそのまま遊べるよ👇\n${shareUrl}`;
+        copyText(text, '📋 サイトURLをコピーしたよ！LINEに貼ってね');
+      });
+
+      // Refresh high scores automatically when returning via browser Back button
+      window.addEventListener('pageshow', renderGames);
+
+      function bootstrap() {
+        buildBokeh();
+        if (IS_EMBED) {
+          document.getElementById('embed-note').classList.remove('hidden');
+        }
+        renderGames();
+        probeGameUrls();
+      }
+
+      window.onload = bootstrap;
+    })();
+  </script>
+</body>
+</html>
