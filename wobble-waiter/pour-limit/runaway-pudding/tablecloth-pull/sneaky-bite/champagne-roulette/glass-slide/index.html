@@ -1,0 +1,2337 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>1画面2人対戦！グラス・チキンレース</title>
+  <meta name="description" content="2人揃ったら同時発射！グラスを弾いてカウンターの端ギリギリで止めろ！氷・シロップ・撃墜KOありの1画面対戦＆CPU戦🍸💥" />
+  <meta property="og:title" content="1画面2人対戦！グラス・チキンレース" />
+  <meta property="og:description" content="2人揃ったら同時発射！グラスを弾いてカウンターの端ギリギリで止めろ！氷・シロップ・撃墜KOありの1画面対戦＆CPU戦🍸💥" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ja_JP" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="theme-color" content="#12081b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet" />
+  <!-- Tone.js for procedural bar glass SFX -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #12081b;
+      font-family: "M PLUS Rounded 1c", system-ui, -apple-system, sans-serif;
+      color: #fff8ee;
+      touch-action: none;
+    }
+
+    .font-bar {
+      font-family: "Playfair Display", Georgia, serif;
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #12081b;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Glassy midnight lounge cards & pills */
+    .bar-pill {
+      background: rgba(20, 9, 32, 0.88);
+      border: 2px solid rgba(253, 230, 138, 0.65);
+      box-shadow: 0 4px 0 rgba(8, 3, 14, 0.92), 0 8px 18px rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .bar-card {
+      background: linear-gradient(180deg, rgba(38, 16, 56, 0.96) 0%, rgba(16, 6, 26, 0.98) 100%);
+      border: 3px solid #fde68a;
+      box-shadow: 0 10px 0 #0a0312, 0 24px 56px rgba(0, 0, 0, 0.78);
+    }
+
+    /* Buttons */
+    .btn-gold {
+      background: linear-gradient(180deg, #ffe79e 0%, #f59e0b 55%, #d97706 100%);
+      color: #261018;
+      border: 2.5px solid #fffbeb;
+      box-shadow: 0 6px 0 #7c2d12, 0 12px 24px rgba(245, 158, 11, 0.4);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      cursor: pointer;
+    }
+    .btn-gold:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #7c2d12;
+    }
+
+    .btn-rose {
+      background: linear-gradient(180deg, #ff758f 0%, #e11d48 100%);
+      color: #fff;
+      border: 2px solid #ffe4e6;
+      box-shadow: 0 5px 0 #881337;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      cursor: pointer;
+    }
+    .btn-rose:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #881337;
+    }
+
+    .btn-dark {
+      background: rgba(24, 10, 38, 0.92);
+      color: #fff2e2;
+      border: 2px solid rgba(253, 230, 138, 0.6);
+      box-shadow: 0 4px 0 rgba(8, 3, 14, 0.92);
+      cursor: pointer;
+    }
+    .btn-dark:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(8, 3, 14, 0.92);
+    }
+
+    /* Segmented Selectors */
+    .seg-track {
+      background: rgba(10, 4, 18, 0.86);
+      border: 2px solid rgba(253, 230, 138, 0.35);
+    }
+    .seg-btn {
+      color: rgba(255, 240, 220, 0.68);
+      transition: all 0.14s ease;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: linear-gradient(180deg, #fde68a, #f59e0b);
+      color: #2b0f18;
+      box-shadow: 0 2px 0 #78350f;
+    }
+    .seg-btn.active[data-mode="2p"] {
+      background: linear-gradient(180deg, #38bdf8, #0284c7);
+      color: #f0f9ff;
+      box-shadow: 0 2px 0 #0c4a6e;
+    }
+    .seg-btn.active[data-diff="normal"] {
+      background: linear-gradient(180deg, #6ee7b7, #059669);
+      color: #022c22;
+      box-shadow: 0 2px 0 #064e3b;
+    }
+    .seg-btn.active[data-diff="hard"] {
+      background: linear-gradient(180deg, #ff758f, #e11d48);
+      color: #fff;
+      box-shadow: 0 2px 0 #881337;
+    }
+    .seg-btn.active[data-diff="extreme"] {
+      background: linear-gradient(180deg, #c084fc, #7e22ce);
+      color: #fff;
+      box-shadow: 0 2px 0 #3b0764;
+    }
+
+    /* Rotated HUD for Player 2 in 2P tabletop mode */
+    .flip-180 {
+      transform: rotate(180deg);
+    }
+
+    /* Score star dots */
+    .win-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      background: rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+    .win-dot.filled-p1 {
+      background: #fb7185;
+      border-color: #ffe4e6;
+      box-shadow: 0 0 8px #fb7185;
+      transform: scale(1.12);
+    }
+    .win-dot.filled-p2 {
+      background: #38bdf8;
+      border-color: #e0f2fe;
+      box-shadow: 0 0 8px #38bdf8;
+      transform: scale(1.12);
+    }
+
+    /* Bottom P1 HUD bar positioning (lifted safely above Gemini mobile FAB when embedded) */
+    #hud-p1-wrap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: max(0.55rem, env(safe-area-inset-bottom));
+      z-index: 12;
+      pointer-events: none;
+      padding: 0 0.7rem;
+    }
+    html.in-embed #hud-p1-wrap {
+      bottom: max(4.85rem, calc(3.7rem + env(safe-area-inset-bottom)));
+    }
+
+    /* Overlay wrapper */
+    .overlay-wrap {
+      padding: max(0.9rem, env(safe-area-inset-top)) 0.85rem max(1.1rem, env(safe-area-inset-bottom));
+      overflow-y: auto;
+    }
+    html.in-embed .overlay-wrap {
+      padding-bottom: max(5.2rem, calc(4rem + env(safe-area-inset-bottom)));
+    }
+
+    .title-stroke {
+      text-shadow:
+        0 4px 0 #180624,
+        -2px -2px 0 #180624,
+        2px -2px 0 #180624,
+        -2px 2px 0 #180624,
+        2px 2px 0 #180624;
+    }
+
+    @keyframes popBanner {
+      0% { transform: translate(-50%, -50%) scale(0.55); opacity: 0; }
+      70% { transform: translate(-50%, -50%) scale(1.06); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+    .round-banner-in {
+      animation: popBanner 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    #toast {
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #toast.hide {
+      opacity: 0;
+      transform: translate(-50%, -10px) scale(0.95);
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    @keyframes clockBlink {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.08); }
+    }
+    .clock-urgent {
+      animation: clockBlink 0.42s ease-in-out infinite;
+    }
+  </style>
+
+  <script>
+    // Detect Gemini preview / iframe embed to lift bottom controls safely above the floating Gemini button
+    try {
+      const h = location.hostname || '';
+      const isEmbed = window.self !== window.top || location.protocol !== 'https:' || /usercontent\.goog|googleusercontent|gemini\.google\.com/i.test(h);
+      if (isEmbed) document.documentElement.classList.add('in-embed');
+    } catch (_) {
+      document.documentElement.classList.add('in-embed');
+    }
+  </script>
+</head>
+<body>
+  <div id="game-wrap">
+    <!-- Fullscreen Responsive Canvas -->
+    <canvas id="game-canvas" aria-label="1画面2人対戦！グラス・チキンレース ゲーム画面"></canvas>
+
+    <!-- Top P2 / CPU HUD -->
+    <div id="hud-p2-wrap" class="hidden absolute top-0 left-0 right-0 z-12 pointer-events-none px-2.5" style="padding-top: max(0.55rem, env(safe-area-inset-top));">
+      <div class="max-w-[460px] mx-auto flex items-center justify-between gap-2">
+        <div id="hud-p2-pill" class="bar-pill border-sky-300/80 rounded-2xl px-3 py-1 flex items-center gap-2 transition-transform">
+          <span class="text-base leading-none">🍸</span>
+          <div class="leading-tight">
+            <div id="hud-p2-name" class="text-[11px] font-black text-sky-200 leading-none mb-1">CPU</div>
+            <div id="hud-p2-dots" class="flex items-center gap-1"></div>
+          </div>
+          <span id="hud-p2-dist" class="text-xs font-black text-white tabular-nums pl-1 min-w-[48px] text-right"></span>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button id="btn-sound" type="button" aria-label="サウンド切替" class="pointer-events-auto btn-dark rounded-2xl w-10 h-10 flex items-center justify-center text-base">
+            <span id="sound-icon">🔊</span>
+          </button>
+          <button id="btn-home" type="button" aria-label="メニューへ戻る" class="pointer-events-auto btn-dark rounded-2xl w-10 h-10 flex items-center justify-center text-sm font-black">
+            ⚙
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom P1 HUD -->
+    <div id="hud-p1-wrap" class="hidden">
+      <div class="max-w-[460px] mx-auto flex items-center justify-between gap-2">
+        <div class="bar-pill border-rose-300/80 rounded-2xl px-3 py-1 flex items-center gap-2">
+          <span class="text-base leading-none">🍷</span>
+          <div class="leading-tight">
+            <div id="hud-p1-name" class="text-[11px] font-black text-rose-200 leading-none mb-1">あなた</div>
+            <div id="hud-p1-dots" class="flex items-center gap-1"></div>
+          </div>
+          <span id="hud-p1-dist" class="text-xs font-black text-white tabular-nums pl-1 min-w-[48px] text-right"></span>
+        </div>
+
+        <div class="bar-pill rounded-full px-3 py-1 text-[11px] font-black text-amber-200 whitespace-nowrap">
+          ROUND <span id="hud-round" class="tabular-nums text-amber-300">1</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Shot Clock (2P mode: appears once one player locks in so nobody stalls!) -->
+    <div id="shot-clock" class="hidden clock-urgent absolute left-1/2 top-1/2 z-14 pointer-events-none bar-pill border-amber-300 bg-rose-950/92 rounded-full px-3.5 py-1 text-xs sm:text-sm font-black text-rose-100 whitespace-nowrap">
+      ⏱ <span id="clock-who">相手</span> セット！ <span id="clock-sec" class="tabular-nums text-amber-300">5.0</span>s
+    </div>
+
+    <!-- Center Round Result Banner -->
+    <div id="round-banner" class="hidden absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none w-[86%] max-w-[320px] bar-card rounded-3xl px-4 py-3 text-center">
+      <div id="rb-tag" class="text-[11px] font-black text-amber-200 tracking-wider mb-0.5">ROUND 1</div>
+      <div id="rb-title" class="title-stroke text-2xl font-black text-amber-300 leading-tight">🍷 1P WIN!</div>
+      <div id="rb-sub" class="text-xs font-extrabold text-rose-100/90 mt-1">1.2cm vs 4.8cm</div>
+      <div id="rb-p2-mirror" class="hidden flip-180 mt-2 pt-2 border-t border-amber-200/20 text-sm font-black text-sky-200"></div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="hide absolute left-1/2 z-40 bar-pill border-amber-200 rounded-full px-4 py-1.5 text-xs sm:text-sm font-black text-amber-100 whitespace-nowrap" style="top: max(1rem, env(safe-area-inset-top));">
+      コピーしました！
+    </div>
+
+    <!-- Start / Setup Overlay -->
+    <div id="start-overlay" class="overlay-wrap absolute inset-0 z-25 flex flex-col items-center justify-center bg-black/52">
+      <div class="w-full max-w-[358px] bar-card rounded-[32px] p-5 text-center">
+        <div class="font-bar italic text-xs tracking-[0.22em] text-amber-300/90 mb-0.5">
+          MIDNIGHT BAR — GLASS SLIDE
+        </div>
+        <h1 class="title-stroke text-[28px] sm:text-[32px] font-black leading-tight text-amber-200 mb-1">
+          グラス・<br /><span class="text-white">チキンレース</span>
+        </h1>
+        <p class="text-[11px] sm:text-xs font-bold text-rose-100/90 mt-1.5 mb-3.5 leading-relaxed">
+          2人揃ったら<b class="text-amber-300">「せーの！」で同時発射！</b><br />
+          <span class="text-rose-300 font-black">向こう側の崖ギリギリを狙え💥</span>
+        </p>
+
+        <!-- Mode Selector (1P vs CPU / 2P Same Screen) -->
+        <div class="seg-track grid grid-cols-2 gap-1 p-1 rounded-2xl mb-2.5">
+          <button type="button" class="seg-btn mode-btn active rounded-xl py-2 text-xs font-black" data-mode="1p">🤖 1人用 (vs CPU)</button>
+          <button type="button" class="seg-btn mode-btn rounded-xl py-2 text-xs font-black" data-mode="2p">👥 2人対戦 (1画面)</button>
+        </div>
+
+        <!-- Difficulty / Gimmick Level -->
+        <div class="seg-track grid grid-cols-3 gap-1 p-1 rounded-2xl mb-1">
+          <button type="button" class="seg-btn diff-btn rounded-xl py-1.5 text-xs font-black" data-diff="normal">ほろ酔い</button>
+          <button type="button" class="seg-btn diff-btn active rounded-xl py-1.5 text-xs font-black" data-diff="hard">常連 🔥</button>
+          <button type="button" class="seg-btn diff-btn rounded-xl py-1.5 text-xs font-black" data-diff="extreme">マスター 💀</button>
+        </div>
+        <div id="diff-desc" class="text-[10px] sm:text-[11px] font-extrabold text-rose-200 mb-3 min-h-[15px]">
+          氷・シロップ・お通し皿バンパー出現！
+        </div>
+
+        <!-- Quick Rules -->
+        <div class="bg-black/40 border border-amber-200/25 rounded-2xl px-3.5 py-2.5 text-left text-[11px] sm:text-xs font-bold text-amber-50/95 space-y-1.5 mb-3">
+          <div class="flex items-center gap-2"><span class="text-base">👆</span><span>引っ張って離すと<b class="text-amber-300">セット完了！</b>2人揃うと同時発射</span></div>
+          <div class="flex items-center gap-2"><span class="text-base">🧊</span><span><b class="text-cyan-300">氷</b>はツルツル滑る / <b class="text-amber-400">シロップ</b>は急ブレーキ</span></div>
+          <div class="flex items-center gap-2"><span class="text-base">🥊</span><span>途中でぶつけて<b class="text-rose-300">崖から突き落とせばKO勝ち</b>！</span></div>
+          <div class="flex items-center gap-2"><span class="text-base">🏆</span><span>先に<b class="text-emerald-300">3本先取</b>した方が優勝！</span></div>
+        </div>
+
+        <div class="flex items-center justify-center gap-3 text-[11px] font-extrabold text-amber-200/90 mb-3">
+          <span>🎯 最接近記録 <b id="start-best-cm" class="text-sm text-emerald-300 tabular-nums">--</b></span>
+          <span class="text-amber-200/35">|</span>
+          <span>🏆 CPU勝利 <b id="start-wins" class="text-sm text-amber-300 tabular-nums">0</b></span>
+        </div>
+
+        <button id="btn-start" type="button" class="btn-gold w-full rounded-full py-3.5 text-base sm:text-lg font-black tracking-wider">
+          乾杯＆スタート！ 🍸✨
+        </button>
+      </div>
+    </div>
+
+    <!-- Match Over Overlay -->
+    <div id="gameover-overlay" class="hidden overlay-wrap absolute inset-0 z-30 flex flex-col items-center justify-center bg-black/62 backdrop-blur-[3px]">
+      <div class="w-full max-w-[350px] bar-card rounded-[32px] p-5 text-center">
+        <div id="go-tag" class="inline-block px-3 py-0.5 rounded-full bg-amber-400/25 border border-amber-300/70 text-[11px] font-black text-amber-200 mb-1">
+          🏆 MATCH FINISH!
+        </div>
+        <div id="go-icon" class="text-5xl my-1">🍷</div>
+        <h2 id="go-winner" class="title-stroke text-2xl sm:text-[28px] font-black text-amber-300 leading-tight mb-0.5">
+          あなたの勝利！！
+        </h2>
+        <p id="go-score-line" class="text-sm font-black text-white tabular-nums mb-3">
+          3 - 1
+        </p>
+
+        <!-- Match Stats -->
+        <div class="bg-black/45 border border-amber-200/25 rounded-2xl p-3 mb-3 space-y-2">
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-white/5 rounded-xl py-1.5">
+              <div class="text-[10px] font-bold text-amber-100/70">試合最接近</div>
+              <div id="go-best-cm" class="text-sm font-black text-emerald-300 tabular-nums">--</div>
+            </div>
+            <div class="bg-white/5 rounded-xl py-1.5">
+              <div class="text-[10px] font-bold text-amber-100/70">撃墜KO</div>
+              <div class="text-sm font-black text-rose-300 tabular-nums"><span id="go-kos">0</span>回</div>
+            </div>
+            <div class="bg-white/5 rounded-xl py-1.5">
+              <div class="text-[10px] font-bold text-amber-100/70">歴代最接近</div>
+              <div id="go-alltime-cm" class="text-sm font-black text-amber-200 tabular-nums">--</div>
+            </div>
+          </div>
+          <div id="go-new-record" class="hidden py-1 rounded-full bg-amber-400/25 border border-amber-300 text-xs font-black text-amber-200">
+            🎉 NEW RECORD!!（最接近記録更新）
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <button id="btn-retry" type="button" class="btn-gold w-full rounded-full py-3 text-base sm:text-lg font-black">
+            もう1試合する！ 🍸✨
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-share" type="button" class="btn-rose rounded-full py-2 text-xs font-black">
+              結果をコピー 📤
+            </button>
+            <button id="btn-back-setup" type="button" class="btn-dark rounded-full py-2 text-xs font-black">
+              モード変更 ⚙
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+         1. CONSTANTS, PHYSICS & DIFFICULTY PRESETS
+      ===================================================================== */
+      const TABLE_W = 336;
+      const TABLE_H = 540;
+      const HALF_W = TABLE_W * 0.5;
+      const HALF_H = TABLE_H * 0.5;
+      const PX_PER_CM = TABLE_H / 50; // 50cm long luxury bar counter
+      const GLASS_R = 23;
+      const MAX_PULL = 128;
+      const MIN_PULL = 16;
+      const MAX_SPEED = 920;
+      const BASE_FRIC = 415;
+      const ICE_FRIC = 110;
+      const SYRUP_FRIC = 1280;
+      const WINS_NEEDED = 3;
+      const SHOT_CLOCK_SEC = 5.0;
+      const SYNC_BEAT_SEC = 0.32; // Crisp "せーの…" beat once both players lock in
+      const STORAGE_PREFIX = 'glass_slide_v1_';
+
+      const DIFFICULTIES = {
+        normal: {
+          id: 'normal',
+          label: 'ほろ酔い',
+          emoji: '🥂',
+          iceChance: 0.45,
+          syrupChance: 0.35,
+          bumperChance: 0.0,
+          cpuErrSpd: 68,
+          cpuErrAng: 0.14,
+          cpuClash: 0.15,
+          aimGuideLen: 1.0,
+          desc: 'ゆるめの氷＆シロップ・CPUもやさしめ！'
+        },
+        hard: {
+          id: 'hard',
+          label: '常連',
+          emoji: '🔥',
+          iceChance: 0.72,
+          syrupChance: 0.65,
+          bumperChance: 0.45,
+          cpuErrSpd: 34,
+          cpuErrAng: 0.075,
+          cpuClash: 0.32,
+          aimGuideLen: 0.85,
+          desc: '氷・シロップ・お通し皿バンパー出現！'
+        },
+        extreme: {
+          id: 'extreme',
+          label: 'マスター',
+          emoji: '💀',
+          iceChance: 0.9,
+          syrupChance: 0.85,
+          bumperChance: 0.78,
+          cpuErrSpd: 15,
+          cpuErrAng: 0.038,
+          cpuClash: 0.45,
+          aimGuideLen: 0.62,
+          desc: 'ギミック満載・ガイド短め・鬼精度CPU！'
+        }
+      };
+
+      /* =====================================================================
+         2. SOUND ENGINE (Tone.js procedural glass clinks, slides & shatters)
+      ===================================================================== */
+      class BarSound {
+        constructor() {
+          this.enabled = true;
+          this.ready = false;
+          this.inited = false;
+        }
+
+        init() {
+          if (this.inited) {
+            try {
+              if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+                Tone.context.resume();
+              }
+            } catch (_) {}
+            return;
+          }
+          this.inited = true;
+          if (typeof Tone === 'undefined') return;
+          try {
+            Tone.start();
+            // Continuous glass slide friction noise
+            this.slideFilter = new Tone.Filter({ type: 'bandpass', frequency: 900, Q: 2.2 }).toDestination();
+            this.slideGain = new Tone.Gain(0).connect(this.slideFilter);
+            this.slideNoise = new Tone.Noise('pink').connect(this.slideGain).start();
+
+            // Crisp crystal glass clink
+            this.clink = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'sine' },
+              envelope: { attack: 0.001, decay: 0.24, sustain: 0.0, release: 0.32 }
+            }).toDestination();
+            this.clink.volume.value = -7;
+
+            // Fanfare / UI chimes
+            this.poly = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'triangle' },
+              envelope: { attack: 0.006, decay: 0.2, sustain: 0.05, release: 0.3 }
+            }).toDestination();
+            this.poly.volume.value = -9;
+
+            // Whoosh / shatter noise
+            this.sfxFilter = new Tone.Filter(2200, 'bandpass').toDestination();
+            this.sfxNoise = new Tone.NoiseSynth({
+              noise: { type: 'white' },
+              envelope: { attack: 0.004, decay: 0.22, sustain: 0.01, release: 0.14 }
+            }).connect(this.sfxFilter);
+            this.sfxNoise.volume.value = -8;
+
+            this.ready = true;
+          } catch (_) {
+            this.ready = false;
+          }
+        }
+
+        toggle() {
+          this.enabled = !this.enabled;
+          if (!this.enabled) this.updateSlide(0, 'wood');
+          else this.init();
+          return this.enabled;
+        }
+
+        updateSlide(speedRatio, surface) {
+          if (!this.ready) return;
+          try {
+            if (!this.enabled || speedRatio <= 0.02) {
+              this.slideGain.gain.rampTo(0, 0.06);
+              return;
+            }
+            const freq = surface === 'ice' ? 2100 : (surface === 'syrup' ? 420 : 880 + speedRatio * 550);
+            const vol = Math.min(0.16, speedRatio * (surface === 'ice' ? 0.12 : 0.18));
+            this.slideFilter.frequency.rampTo(freq, 0.04);
+            this.slideGain.gain.rampTo(vol, 0.04);
+          } catch (_) {}
+        }
+
+        playReady(idx) {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            const n = idx === 0 ? 'G5' : 'A5';
+            this.poly.triggerAttackRelease(n, '32n', t);
+            this.clink.volume.value = -13;
+            this.clink.triggerAttackRelease('D6', '32n', t + 0.03);
+          } catch (_) {}
+        }
+
+        playGo() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.poly.triggerAttackRelease(['C6', 'G6'], '16n', t);
+          } catch (_) {}
+        }
+
+        playLaunch(power) {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.sfxFilter.frequency.setValueAtTime(550 + power * 900, t);
+            this.sfxFilter.frequency.exponentialRampToValueAtTime(1900, t + 0.1);
+            this.sfxNoise.triggerAttackRelease('32n', t);
+          } catch (_) {}
+        }
+
+        playClink(intensity = 1) {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.clink.volume.value = -12 + Math.min(1, intensity) * 7;
+            this.clink.triggerAttackRelease(['E6', 'B6', 'G#7'], '16n', t);
+          } catch (_) {}
+        }
+
+        playRail() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            this.clink.volume.value = -13;
+            this.clink.triggerAttackRelease(['A5', 'E6'], '32n');
+          } catch (_) {}
+        }
+
+        playBumper() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.poly.triggerAttackRelease('C6', '32n', t);
+            this.clink.triggerAttackRelease('G6', '32n', t + 0.02);
+          } catch (_) {}
+        }
+
+        playShatter() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.sfxFilter.frequency.setValueAtTime(3400, t);
+            this.sfxNoise.triggerAttackRelease('8n', t);
+            ['G6', 'D6', 'B5', 'F6', 'C6', 'E6'].forEach((n, i) => {
+              this.clink.triggerAttackRelease(n, '32n', t + i * 0.036);
+            });
+          } catch (_) {}
+        }
+
+        playRoundWin(isMatchWin) {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            const notes = isMatchWin ? ['C5', 'E5', 'G5', 'B5', 'C6', 'G6'] : ['C5', 'E5', 'G5', 'C6'];
+            notes.forEach((n, i) => {
+              this.poly.triggerAttackRelease(n, '8n', t + i * 0.06);
+            });
+          } catch (_) {}
+        }
+
+        playDraw() {
+          if (!this.enabled || !this.ready) return;
+          try {
+            const t = Tone.now();
+            this.poly.triggerAttackRelease(['E4', 'Eb4'], '8n', t);
+            this.poly.triggerAttackRelease(['D4', 'Db4'], '4n', t + 0.16);
+          } catch (_) {}
+        }
+      }
+
+      const sfx = new BarSound();
+
+      /* =====================================================================
+         3. DOM & CANVAS REFERENCES
+      ===================================================================== */
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const hudP1Wrap = document.getElementById('hud-p1-wrap');
+      const hudP2Wrap = document.getElementById('hud-p2-wrap');
+      const hudP2Pill = document.getElementById('hud-p2-pill');
+      const hudP1Name = document.getElementById('hud-p1-name');
+      const hudP2Name = document.getElementById('hud-p2-name');
+      const hudP1Dots = document.getElementById('hud-p1-dots');
+      const hudP2Dots = document.getElementById('hud-p2-dots');
+      const hudP1Dist = document.getElementById('hud-p1-dist');
+      const hudP2Dist = document.getElementById('hud-p2-dist');
+      const hudRoundEl = document.getElementById('hud-round');
+      const shotClockEl = document.getElementById('shot-clock');
+      const clockWhoEl = document.getElementById('clock-who');
+      const clockSecEl = document.getElementById('clock-sec');
+
+      const roundBannerEl = document.getElementById('round-banner');
+      const rbTagEl = document.getElementById('rb-tag');
+      const rbTitleEl = document.getElementById('rb-title');
+      const rbSubEl = document.getElementById('rb-sub');
+      const rbP2MirrorEl = document.getElementById('rb-p2-mirror');
+      const toastEl = document.getElementById('toast');
+
+      const startOverlay = document.getElementById('start-overlay');
+      const gameoverOverlay = document.getElementById('gameover-overlay');
+      const modeButtons = document.querySelectorAll('.mode-btn[data-mode]');
+      const diffButtons = document.querySelectorAll('.diff-btn[data-diff]');
+      const diffDescEl = document.getElementById('diff-desc');
+      const startBestCmEl = document.getElementById('start-best-cm');
+      const startWinsEl = document.getElementById('start-wins');
+      const btnStart = document.getElementById('btn-start');
+      const btnRetry = document.getElementById('btn-retry');
+      const btnShare = document.getElementById('btn-share');
+      const btnBackSetup = document.getElementById('btn-back-setup');
+      const btnSound = document.getElementById('btn-sound');
+      const soundIconEl = document.getElementById('sound-icon');
+      const btnHome = document.getElementById('btn-home');
+
+      const goTagEl = document.getElementById('go-tag');
+      const goIconEl = document.getElementById('go-icon');
+      const goWinnerEl = document.getElementById('go-winner');
+      const goScoreLineEl = document.getElementById('go-score-line');
+      const goBestCmEl = document.getElementById('go-best-cm');
+      const goKosEl = document.getElementById('go-kos');
+      const goAlltimeCmEl = document.getElementById('go-alltime-cm');
+      const goNewRecordEl = document.getElementById('go-new-record');
+
+      let viewW = window.innerWidth;
+      let viewH = window.innerHeight;
+      let toastTimer = null;
+      let woodCanvas = null;
+
+      /* =====================================================================
+         4. GAME STATE
+      ===================================================================== */
+      const state = {
+        phase: 'start', // 'start' | 'playing' | 'gameover'
+        roundPhase: 'play', // 'play' | 'result'
+        mode: '1p', // '1p' | '2p'
+        diffId: 'hard',
+        time: 0,
+
+        // Match progress
+        round: 1,
+        scores: [0, 0], // [P1, P2]
+        matchBestCm: Infinity,
+        allTimeBestCm: Infinity,
+        cpuWins: 0,
+        newRecord: false,
+        koCount: 0,
+        winnerIdx: -1,
+
+        // Round timers & simultaneous launch sync
+        shotClock: SHOT_CLOCK_SEC,
+        shotClockActive: false,
+        syncActive: false,
+        syncTimer: 0,
+        resultTimer: 0,
+        settleDelay: 0,
+        roundResolved: false,
+
+        // Glasses [0 = P1 bottom, 1 = P2 top]
+        glasses: [],
+
+        // Surface hazards & bumpers
+        zones: [],   // { type: 'ice'|'syrup', x, y, rx, ry, rot }
+        bumpers: [], // { x, y, r, pulse }
+
+        // Multi-touch slingshot drags: Map<pointerId, { idx, startX, startY, curX, curY }>
+        drags: new Map(),
+
+        // CPU planner state
+        cpuDelay: 0.9,
+        cpuQueued: false,
+
+        // Visual FX
+        bokeh: [],
+        particles: [],
+        trails: [],
+        popups: [],
+        shakeTime: 0,
+        shakeMag: 0
+      };
+
+      function getDiff() {
+        return DIFFICULTIES[state.diffId] || DIFFICULTIES.hard;
+      }
+
+      /* =====================================================================
+         5. PROCEDURAL WOOD TEXTURE & RECORDS
+      ===================================================================== */
+      function buildWoodTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 512;
+        const wctx = c.getContext('2d');
+
+        const base = wctx.createLinearGradient(0, 0, c.width, 0);
+        base.addColorStop(0, '#4a2016');
+        base.addColorStop(0.25, '#632c1d');
+        base.addColorStop(0.5, '#703422');
+        base.addColorStop(0.75, '#5d291b');
+        base.addColorStop(1, '#441d14');
+        wctx.fillStyle = base;
+        wctx.fillRect(0, 0, c.width, c.height);
+
+        // Soft vertical wood grain streaks
+        for (let i = 0; i < 95; i++) {
+          const x = Math.random() * c.width;
+          wctx.strokeStyle = i % 2 === 0 ? 'rgba(28, 10, 6, 0.16)' : 'rgba(255, 196, 140, 0.06)';
+          wctx.lineWidth = 1 + Math.random() * 2.5;
+          wctx.beginPath();
+          wctx.moveTo(x, 0);
+          wctx.bezierCurveTo(
+            x + (Math.random() - 0.5) * 14, c.height * 0.33,
+            x + (Math.random() - 0.5) * 14, c.height * 0.66,
+            x + (Math.random() - 0.5) * 8, c.height
+          );
+          wctx.stroke();
+        }
+
+        // Subtle plank seams
+        wctx.strokeStyle = 'rgba(20, 6, 4, 0.32)';
+        wctx.lineWidth = 1.5;
+        [64, 128, 192].forEach((px) => {
+          wctx.beginPath(); wctx.moveTo(px, 0); wctx.lineTo(px, c.height); wctx.stroke();
+        });
+
+        woodCanvas = c;
+      }
+
+      function initBokeh() {
+        state.bokeh = [];
+        const colors = ['#fde68a', '#ff8fab', '#c084fc', '#38bdf8', '#fb923c'];
+        for (let i = 0; i < 16; i++) {
+          state.bokeh.push({
+            u: Math.random(),
+            v: Math.random(),
+            r: 24 + Math.random() * 64,
+            color: colors[i % colors.length],
+            alpha: 0.06 + Math.random() * 0.08,
+            phase: Math.random() * Math.PI * 2,
+            spd: 0.35 + Math.random() * 0.6
+          });
+        }
+      }
+
+      function loadRecords() {
+        try {
+          const cm = parseFloat(localStorage.getItem(`${STORAGE_PREFIX}best_cm`) || '');
+          state.allTimeBestCm = Number.isFinite(cm) && cm > 0 ? cm : Infinity;
+          state.cpuWins = parseInt(localStorage.getItem(`${STORAGE_PREFIX}cpu_wins`) || '0', 10) || 0;
+        } catch (_) {}
+        startBestCmEl.textContent = Number.isFinite(state.allTimeBestCm) ? `${state.allTimeBestCm.toFixed(1)}cm` : '--';
+        startWinsEl.textContent = String(state.cpuWins);
+      }
+
+      function saveRecords() {
+        try {
+          if (Number.isFinite(state.allTimeBestCm)) {
+            localStorage.setItem(`${STORAGE_PREFIX}best_cm`, state.allTimeBestCm.toFixed(1));
+          }
+          localStorage.setItem(`${STORAGE_PREFIX}cpu_wins`, String(state.cpuWins));
+        } catch (_) {}
+      }
+
+      function showToast(msg, dur = 2000) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hide');
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+          toastEl.classList.add('hide');
+        }, dur);
+      }
+
+      function triggerShake(mag, dur) {
+        state.shakeMag = Math.max(state.shakeMag, mag);
+        state.shakeTime = Math.max(state.shakeTime, dur);
+      }
+
+      function spawnParticles(x, y, color, count = 12, speed = 220) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const s = speed * (0.25 + Math.random() * 0.85);
+          state.particles.push({
+            x, y,
+            vx: Math.cos(a) * s,
+            vy: Math.sin(a) * s,
+            r: 2 + Math.random() * 3.8,
+            color,
+            life: 0.35 + Math.random() * 0.4,
+            maxLife: 0.75
+          });
+        }
+      }
+
+      function spawnPopup(x, y, text, color = '#fde047', life = 1.0, size = 18) {
+        state.popups.push({ x, y, text, color, life, maxLife: life, size });
+      }
+
+      /* =====================================================================
+         6. LAYOUT & COORDINATE MAPPING
+      ===================================================================== */
+      function getLayout() {
+        const isEmbed = document.documentElement.classList.contains('in-embed');
+        const is2P = state.mode === '2p';
+        const topPad = 68;
+        const bottomPad = isEmbed ? 128 : (is2P ? 68 : 66);
+        const sidePad = 24;
+        const availW = Math.max(220, viewW - sidePad * 2);
+        const availH = Math.max(300, viewH - topPad - bottomPad);
+        const scale = Math.min(availW / TABLE_W, availH / (TABLE_H + 56), 1.32);
+        const cx = viewW * 0.5;
+        const cy = topPad + availH * 0.5;
+        return { cx, cy, scale };
+      }
+
+      function screenToWorld(sx, sy) {
+        const { cx, cy, scale } = getLayout();
+        return { x: (sx - cx) / scale, y: (sy - cy) / scale };
+      }
+
+      /* =====================================================================
+         7. ROUND & HAZARD GENERATION
+      ===================================================================== */
+      function createGlass(idx, startX) {
+        const isP1 = idx === 0;
+        return {
+          idx,
+          x: startX,
+          y: isP1 ? 192 : -192,
+          vx: 0,
+          vy: 0,
+          r: GLASS_R,
+          targetEdgeY: isP1 ? -HALF_H : HALF_H,
+          ready: false,
+          pendingVx: 0,
+          pendingVy: 0,
+          readyTime: 0,
+          launched: false,
+          stopped: false,
+          falling: false,
+          fallT: 0,
+          shattered: false,
+          lastHitBy: -1,
+          lastHitTime: -99,
+          sloshX: 0,
+          sloshY: 0,
+          sloshVx: 0,
+          sloshVy: 0,
+          rot: isP1 ? 0.3 : -0.8,
+          vrot: 0,
+          surface: 'wood',
+          color1: isP1 ? '#fb7185' : '#38bdf8',
+          color2: isP1 ? '#9f1239' : '#0369a1',
+          garnish: isP1 ? 'cherry' : 'lime',
+          remCm: null
+        };
+      }
+
+      function generateHazards(round) {
+        const diff = getDiff();
+        state.zones = [];
+        state.bumpers = [];
+
+        const spawnPair = (type, yBandMin, yBandMax, rx, ry) => {
+          const side = Math.random() < 0.5 ? -1 : 1;
+          const x = side * (36 + Math.random() * 68);
+          const y = yBandMin + Math.random() * (yBandMax - yBandMin);
+          const rot = (Math.random() - 0.5) * 0.45;
+          // Point-symmetric mirror keeps both players on a 100% fair playing field
+          state.zones.push({ type, x, y, rx, ry, rot });
+          state.zones.push({ type, x: -x, y: -y, rx, ry, rot });
+        };
+
+        if (round === 1 && diff.id !== 'extreme') {
+          spawnPair('ice', 40, 110, 42, 34);
+          return;
+        }
+
+        if (Math.random() < diff.iceChance) {
+          spawnPair('ice', 38, 128, 44 + Math.random() * 14, 34 + Math.random() * 12);
+        }
+        if (Math.random() < diff.syrupChance) {
+          spawnPair('syrup', 45, 130, 34 + Math.random() * 12, 28 + Math.random() * 10);
+        }
+        if (round >= 2 && Math.random() < diff.bumperChance) {
+          if (Math.random() < 0.65) {
+            state.bumpers.push({ x: 0, y: 0, r: 22, pulse: 0 });
+          } else {
+            state.bumpers.push({ x: -72, y: 0, r: 19, pulse: 0 });
+            state.bumpers.push({ x: 72, y: 0, r: 19, pulse: 0 });
+          }
+        }
+      }
+
+      function getSurfaceAt(x, y) {
+        let found = 'wood';
+        for (const z of state.zones) {
+          const dx = x - z.x;
+          const dy = y - z.y;
+          const cos = Math.cos(-z.rot);
+          const sin = Math.sin(-z.rot);
+          const lx = dx * cos - dy * sin;
+          const ly = dx * sin + dy * cos;
+          if ((lx * lx) / (z.rx * z.rx) + (ly * ly) / (z.ry * z.ry) <= 1.0) {
+            if (z.type === 'syrup') return 'syrup';
+            found = 'ice';
+          }
+        }
+        return found;
+      }
+
+      function renderWinDots() {
+        hudP1Dots.innerHTML = '';
+        hudP2Dots.innerHTML = '';
+        for (let i = 0; i < WINS_NEEDED; i++) {
+          const d1 = document.createElement('div');
+          d1.className = `win-dot ${i < state.scores[0] ? 'filled-p1' : ''}`;
+          hudP1Dots.appendChild(d1);
+
+          const d2 = document.createElement('div');
+          d2.className = `win-dot ${i < state.scores[1] ? 'filled-p2' : ''}`;
+          hudP2Dots.appendChild(d2);
+        }
+      }
+
+      function setupRound(round) {
+        state.round = round;
+        state.roundPhase = 'play';
+        state.roundResolved = false;
+        state.settleDelay = 0;
+        state.resultTimer = 0;
+        state.shotClock = SHOT_CLOCK_SEC;
+        state.shotClockActive = false;
+        state.syncActive = false;
+        state.syncTimer = 0;
+        state.drags.clear();
+        state.trails = [];
+        state.popups = [];
+
+        // Slightly offset starts so straight shots race cleanly while angled shots collide mid-counter
+        let offset = (round % 2 === 1) ? -52 : 52;
+        if (state.scores[0] === WINS_NEEDED - 1 && state.scores[1] === WINS_NEEDED - 1) {
+          offset = 0; // Dramatic head-on match point!
+        }
+
+        state.glasses = [
+          createGlass(0, offset),
+          createGlass(1, -offset)
+        ];
+
+        generateHazards(round);
+
+        // CPU locks in after a short natural beat (or immediately right after the player locks in)
+        state.cpuQueued = false;
+        state.cpuDelay = 0.65 + Math.random() * 0.7;
+
+        hudRoundEl.textContent = String(round);
+        hudP1Dist.textContent = '';
+        hudP2Dist.textContent = '';
+        hudP1Dist.style.color = '#ffffff';
+        hudP2Dist.style.color = '#ffffff';
+        shotClockEl.classList.add('hidden');
+        roundBannerEl.classList.add('hidden');
+        renderWinDots();
+      }
+
+      function startMatch() {
+        state.phase = 'playing';
+        state.scores = [0, 0];
+        state.matchBestCm = Infinity;
+        state.newRecord = false;
+        state.koCount = 0;
+        state.winnerIdx = -1;
+        state.particles = [];
+
+        const is2P = state.mode === '2p';
+        hudP1Name.textContent = is2P ? '1P（下）' : 'あなた';
+        hudP2Name.textContent = is2P ? '2P（上）' : `CPU（${getDiff().label}）`;
+        hudP2Pill.classList.toggle('flip-180', is2P);
+
+        startOverlay.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+        hudP1Wrap.classList.remove('hidden');
+        hudP2Wrap.classList.remove('hidden');
+
+        setupRound(1);
+      }
+
+      /* =====================================================================
+         8. SIMULTANEOUS LOCK-IN, LAUNCH & SMART CPU AI
+      ===================================================================== */
+      function queueShot(idx, vx, vy) {
+        const g = state.glasses[idx];
+        if (!g || g.launched || g.ready) return;
+
+        const spd = Math.hypot(vx, vy);
+        const clamped = Math.min(MAX_SPEED, spd);
+        const scale = spd > 0 ? clamped / spd : 0;
+        g.pendingVx = vx * scale;
+        g.pendingVy = vy * scale;
+        g.ready = true;
+        g.readyTime = state.time;
+
+        // Clear any lingering drag for this player
+        for (const [pid, d] of state.drags.entries()) {
+          if (d.idx === idx) state.drags.delete(pid);
+        }
+
+        sfx.playReady(idx);
+        spawnParticles(g.x, g.y, '#6ee7b7', 8, 120);
+
+        const distEl = idx === 0 ? hudP1Dist : hudP2Dist;
+        distEl.textContent = 'OK ✓';
+        distEl.style.color = '#6ee7b7';
+
+        const other = state.glasses[1 - idx];
+        if (other && other.ready) {
+          // Both players locked in! Start crisp synchronized "せーの…" beat
+          state.syncActive = true;
+          state.syncTimer = SYNC_BEAT_SEC;
+          state.shotClockActive = false;
+          shotClockEl.classList.add('hidden');
+        } else if (state.mode === '1p' && idx === 0) {
+          // Don't make the solo player wait long on the CPU
+          state.cpuDelay = Math.min(state.cpuDelay, 0.18);
+        } else if (state.mode === '2p') {
+          // Start stall-prevention countdown for the waiting player in 2P mode
+          state.shotClockActive = true;
+          state.shotClock = SHOT_CLOCK_SEC;
+          clockWhoEl.textContent = idx === 0 ? '2P（上）' : '1P（下）';
+          clockSecEl.textContent = state.shotClock.toFixed(1);
+          shotClockEl.classList.remove('hidden');
+        }
+      }
+
+      function launchGlass(idx, vx, vy) {
+        const g = state.glasses[idx];
+        if (!g || g.launched) return;
+        g.vx = vx;
+        g.vy = vy;
+        g.ready = false;
+        g.launched = true;
+        g.vrot = (Math.random() - 0.5) * 5;
+        // Liquid kicks backward on launch!
+        g.sloshVx = -g.vx * 0.04;
+        g.sloshVy = -g.vy * 0.04;
+        spawnParticles(g.x, g.y, g.color1, 7, 130);
+      }
+
+      function fireBothGlasses() {
+        state.syncActive = false;
+        const [g1, g2] = state.glasses;
+        hudP1Dist.textContent = '';
+        hudP2Dist.textContent = '';
+        hudP1Dist.style.color = '#ffffff';
+        hudP2Dist.style.color = '#ffffff';
+
+        launchGlass(0, g1.pendingVx, g1.pendingVy);
+        launchGlass(1, g2.pendingVx, g2.pendingVy);
+
+        const maxSpd = Math.max(Math.hypot(g1.vx, g1.vy), Math.hypot(g2.vx, g2.vy));
+        sfx.playLaunch(maxSpd / MAX_SPEED);
+        sfx.playGo();
+        triggerShake(3.5, 0.1);
+        spawnPopup(0, 0, 'GO!! 🍸✨', '#fde047', 0.65, 24);
+      }
+
+      // Lightweight rollout simulator so CPU genuinely adapts to ice, syrup, and bumpers
+      function simulateShot(startX, startY, vx, vy) {
+        let x = startX;
+        let y = startY;
+        const dt = 0.025;
+        let minCenterX = Infinity;
+        for (let step = 0; step < 120; step++) {
+          const spd = Math.hypot(vx, vy);
+          if (spd < 4) break;
+          const surf = getSurfaceAt(x, y);
+          const fric = surf === 'ice' ? ICE_FRIC : (surf === 'syrup' ? SYRUP_FRIC : BASE_FRIC);
+          const nSpd = Math.max(0, spd - fric * dt);
+          vx = (vx / spd) * nSpd;
+          vy = (vy / spd) * nSpd;
+          x += vx * dt;
+          y += vy * dt;
+          if (Math.abs(y) < 35) minCenterX = Math.min(minCenterX, Math.abs(x));
+          if (x - GLASS_R < -HALF_W) { x = -HALF_W + GLASS_R; vx = -vx * 0.72; }
+          if (x + GLASS_R > HALF_W) { x = HALF_W - GLASS_R; vx = -vx * 0.72; }
+          for (const b of state.bumpers) {
+            const dx = x - b.x;
+            const dy = y - b.y;
+            const d = Math.hypot(dx, dy);
+            if (d < GLASS_R + b.r && d > 0.001) {
+              const nx = dx / d;
+              const ny = dy / d;
+              const vn = vx * nx + vy * ny;
+              if (vn < 0) {
+                vx -= 1.8 * vn * nx;
+                vy -= 1.8 * vn * ny;
+              }
+            }
+          }
+          if (y > HALF_H || y < -HALF_H) return { fell: true, y, minCenterX };
+        }
+        return { fell: false, y, minCenterX };
+      }
+
+      function executeCpuShot() {
+        const diff = getDiff();
+        const cpu = state.glasses[1];
+        if (!cpu || cpu.launched || cpu.ready) return;
+        state.cpuQueued = true;
+
+        // Sample candidate angles & speeds to land ~1.6cm–4.0cm before bottom cliff (+HALF_H)
+        const targetY = HALF_H - (1.6 + Math.random() * 2.4) * PX_PER_CM;
+        const seekClash = state.round >= 2 && Math.random() < diff.cpuClash;
+        let bestScore = Infinity;
+        let bestVx = 0;
+        let bestVy = 620;
+        const angles = [
+          Math.PI * 0.5,
+          Math.PI * 0.5 - 0.14, Math.PI * 0.5 + 0.14,
+          Math.PI * 0.5 - 0.28, Math.PI * 0.5 + 0.28
+        ];
+
+        for (const ang of angles) {
+          for (let s = 480; s <= 840; s += 60) {
+            const vx = Math.cos(ang) * s;
+            const vy = Math.sin(ang) * s;
+            const res = simulateShot(cpu.x, cpu.y, vx, vy);
+            if (res.fell) continue;
+            // Occasionally favor crossing near center for exciting simultaneous collisions
+            const clashBonus = seekClash && res.minCenterX < 38 ? -26 : 0;
+            const score = Math.abs(res.y - targetY) + clashBonus;
+            if (score < bestScore) {
+              bestScore = score;
+              bestVx = vx;
+              bestVy = vy;
+            }
+          }
+        }
+
+        // Apply human-like imperfection based on difficulty
+        const baseAng = Math.atan2(bestVy, bestVx) + (Math.random() - 0.5) * diff.cpuErrAng;
+        const baseSpd = Math.hypot(bestVx, bestVy) + (Math.random() - 0.5) * diff.cpuErrSpd * 2;
+        queueShot(1, Math.cos(baseAng) * baseSpd, Math.sin(baseAng) * baseSpd);
+      }
+
+      /* =====================================================================
+         9. ROUND EVALUATION
+      ===================================================================== */
+      function resolveRound() {
+        state.roundResolved = true;
+        state.roundPhase = 'result';
+        state.resultTimer = 0;
+        state.shotClockActive = false;
+        state.syncActive = false;
+        shotClockEl.classList.add('hidden');
+        sfx.updateSlide(0, 'wood');
+
+        const p1 = state.glasses[0];
+        const p2 = state.glasses[1];
+        const p1Name = state.mode === '2p' ? '1P' : 'あなた';
+        const p2Name = state.mode === '2p' ? '2P' : 'CPU';
+
+        const calcCm = (g) => Math.max(0.1, Math.round((Math.abs(g.targetEdgeY - g.y) / PX_PER_CM) * 10) / 10);
+        p1.remCm = p1.falling ? null : calcCm(p1);
+        p2.remCm = p2.falling ? null : calcCm(p2);
+
+        hudP1Dist.style.color = '#ffffff';
+        hudP2Dist.style.color = '#ffffff';
+        hudP1Dist.textContent = p1.falling ? '落下💥' : `${p1.remCm.toFixed(1)}cm`;
+        hudP2Dist.textContent = p2.falling ? '落下💥' : `${p2.remCm.toFixed(1)}cm`;
+
+        const checkBest = (g, isHuman) => {
+          if (g.falling || g.remCm === null) return;
+          if (g.remCm < state.matchBestCm) state.matchBestCm = g.remCm;
+          if (isHuman && g.remCm < state.allTimeBestCm) {
+            state.allTimeBestCm = g.remCm;
+            state.newRecord = true;
+            saveRecords();
+          }
+        };
+        checkBest(p1, true);
+        checkBest(p2, state.mode === '2p');
+
+        let winner = -1;
+        let tag = `ROUND ${state.round}`;
+        let title = '';
+        let sub = '';
+        let color = '#fde047';
+
+        const p1WasKO = p1.falling && p1.lastHitBy === 1 && (state.time - p1.lastHitTime) < 3.0;
+        const p2WasKO = p2.falling && p2.lastHitBy === 0 && (state.time - p2.lastHitTime) < 3.0;
+
+        if (p1.falling && p2.falling) {
+          winner = -1;
+          title = '💥 相打ちドロー！';
+          sub = '2人とも崖から転落…もう1回！';
+          color = '#fde047';
+        } else if (p2.falling) {
+          winner = 0;
+          if (p2WasKO) {
+            state.koCount += 1;
+            tag = '🥊 撃墜KO！！';
+            sub = `${p2Name}をカウンターから突き落とした！`;
+          } else {
+            sub = `${p2Name}が転落！（残り ${p1.remCm.toFixed(1)}cm）`;
+          }
+          title = `🍷 ${p1Name} WIN!`;
+          color = '#fda4af';
+        } else if (p1.falling) {
+          winner = 1;
+          if (p1WasKO) {
+            state.koCount += 1;
+            tag = '🥊 撃墜KO！！';
+            sub = `${p1Name}が突き落とされた…！`;
+          } else {
+            sub = `${p1Name}が転落！（相手 ${p2.remCm.toFixed(1)}cm）`;
+          }
+          title = `🍸 ${p2Name} WIN!`;
+          color = '#7dd3fc';
+        } else if (Math.abs(p1.remCm - p2.remCm) < 0.05) {
+          winner = -1;
+          title = '🤯 奇跡の同着！！';
+          sub = `どちらも ${p1.remCm.toFixed(1)}cm！`;
+          color = '#fde047';
+        } else if (p1.remCm < p2.remCm) {
+          winner = 0;
+          if (p1.remCm <= 1.2) tag = '👑 神ギリギリ！！';
+          title = `🍷 ${p1Name} WIN!`;
+          sub = `${p1Name} ${p1.remCm.toFixed(1)}cm  vs  ${p2Name} ${p2.remCm.toFixed(1)}cm`;
+          color = '#fda4af';
+        } else {
+          winner = 1;
+          if (p2.remCm <= 1.2) tag = '👑 神ギリギリ！！';
+          title = `🍸 ${p2Name} WIN!`;
+          sub = `${p2Name} ${p2.remCm.toFixed(1)}cm  vs  ${p1Name} ${p1.remCm.toFixed(1)}cm`;
+          color = '#7dd3fc';
+        }
+
+        if (winner >= 0) {
+          state.scores[winner] += 1;
+          renderWinDots();
+          const isMatchWin = state.scores[winner] >= WINS_NEEDED;
+          sfx.playRoundWin(isMatchWin);
+          const wg = state.glasses[winner];
+          spawnParticles(wg.x, wg.y, '#fde047', isMatchWin ? 30 : 16, 260);
+        } else {
+          sfx.playDraw();
+        }
+
+        rbTagEl.textContent = tag;
+        rbTitleEl.textContent = title;
+        rbTitleEl.style.color = color;
+        rbSubEl.textContent = sub;
+        if (state.mode === '2p') {
+          rbP2MirrorEl.textContent = `${title}（${sub}）`;
+          rbP2MirrorEl.classList.remove('hidden');
+        } else {
+          rbP2MirrorEl.classList.add('hidden');
+        }
+
+        roundBannerEl.classList.remove('hidden', 'round-banner-in');
+        void roundBannerEl.offsetWidth;
+        roundBannerEl.classList.add('round-banner-in');
+      }
+
+      function openGameOver(winnerIdx) {
+        state.phase = 'gameover';
+        state.winnerIdx = winnerIdx;
+        roundBannerEl.classList.add('hidden');
+        hudP1Wrap.classList.add('hidden');
+        hudP2Wrap.classList.add('hidden');
+
+        if (state.mode === '1p' && winnerIdx === 0) {
+          state.cpuWins += 1;
+          saveRecords();
+        }
+
+        const is2P = state.mode === '2p';
+        const diff = getDiff();
+        goIconEl.textContent = winnerIdx === 0 ? '🍷' : '🍸';
+        if (is2P) {
+          goTagEl.textContent = `👥 2人対戦（${diff.label}）`;
+          goWinnerEl.textContent = winnerIdx === 0 ? '1P（下）の優勝！！' : '2P（上）の優勝！！';
+          goWinnerEl.style.color = winnerIdx === 0 ? '#fda4af' : '#7dd3fc';
+        } else {
+          goTagEl.textContent = `🤖 vs CPU（${diff.label}）`;
+          goWinnerEl.textContent = winnerIdx === 0 ? 'あなたの勝利！！👑' : 'CPUの勝利…😭';
+          goWinnerEl.style.color = winnerIdx === 0 ? '#fde047' : '#7dd3fc';
+        }
+
+        goScoreLineEl.textContent = `${state.scores[0]}  -  ${state.scores[1]}`;
+        goBestCmEl.textContent = Number.isFinite(state.matchBestCm) ? `${state.matchBestCm.toFixed(1)}cm` : '--';
+        goKosEl.textContent = String(state.koCount);
+        goAlltimeCmEl.textContent = Number.isFinite(state.allTimeBestCm) ? `${state.allTimeBestCm.toFixed(1)}cm` : '--';
+        goNewRecordEl.classList.toggle('hidden', !state.newRecord);
+        loadRecords();
+        gameoverOverlay.classList.remove('hidden');
+      }
+
+      /* =====================================================================
+         10. PHYSICS & UPDATE LOOP
+      ===================================================================== */
+      function update(dt) {
+        state.time += dt;
+
+        if (state.shakeTime > 0) {
+          state.shakeTime = Math.max(0, state.shakeTime - dt);
+          if (state.shakeTime === 0) state.shakeMag = 0;
+        }
+
+        // Particles & trails & popups
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.life -= dt;
+          if (p.life <= 0) { state.particles.splice(i, 1); continue; }
+          p.vx *= Math.pow(0.25, dt);
+          p.vy *= Math.pow(0.25, dt);
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+        }
+        for (let i = state.trails.length - 1; i >= 0; i--) {
+          const tr = state.trails[i];
+          tr.life -= dt;
+          if (tr.life <= 0) state.trails.splice(i, 1);
+        }
+        for (let i = state.popups.length - 1; i >= 0; i--) {
+          const pop = state.popups[i];
+          pop.life -= dt;
+          pop.y -= 28 * dt;
+          if (pop.life <= 0) state.popups.splice(i, 1);
+        }
+        for (const b of state.bumpers) {
+          if (b.pulse > 0) b.pulse = Math.max(0, b.pulse - dt * 5);
+        }
+
+        if (state.phase !== 'playing') {
+          sfx.updateSlide(0, 'wood');
+          return;
+        }
+
+        if (state.roundPhase === 'result') {
+          state.resultTimer += dt;
+          if (state.resultTimer >= 1.95) {
+            if (state.scores[0] >= WINS_NEEDED) openGameOver(0);
+            else if (state.scores[1] >= WINS_NEEDED) openGameOver(1);
+            else setupRound(state.round + 1);
+          }
+          return;
+        }
+
+        // CPU planning timer (1P mode)
+        if (state.mode === '1p' && !state.cpuQueued) {
+          state.cpuDelay -= dt;
+          if (state.cpuDelay <= 0) {
+            executeCpuShot();
+          }
+        }
+
+        // 2P shot clock countdown when one player is already locked in
+        if (state.shotClockActive && !state.syncActive) {
+          state.shotClock = Math.max(0, state.shotClock - dt);
+          clockSecEl.textContent = state.shotClock.toFixed(1);
+          if (state.shotClock <= 0) {
+            for (const g of state.glasses) {
+              if (!g.ready && !g.launched) {
+                // Use their current drag if they're actively pulling, else fire a soft default shot
+                let activeDrag = null;
+                for (const d of state.drags.values()) {
+                  if (d.idx === g.idx) { activeDrag = d; break; }
+                }
+                if (activeDrag) {
+                  const dx = activeDrag.startX - activeDrag.curX;
+                  const dy = activeDrag.startY - activeDrag.curY;
+                  const pull = Math.hypot(dx, dy);
+                  if (pull >= MIN_PULL) {
+                    const clamped = Math.min(MAX_PULL, pull);
+                    const ratio = (clamped - MIN_PULL) / (MAX_PULL - MIN_PULL);
+                    const speed = 150 + ratio * (MAX_SPEED - 150);
+                    queueShot(g.idx, (dx / pull) * speed, (dy / pull) * speed);
+                    continue;
+                  }
+                }
+                const dirY = g.idx === 0 ? -1 : 1;
+                queueShot(g.idx, 0, dirY * 220);
+                spawnPopup(g.x, g.y, '自動セット！', '#fde047', 0.75, 14);
+              }
+            }
+          }
+        }
+
+        // Synchronized simultaneous release countdown ("せーの…")
+        if (state.syncActive) {
+          state.syncTimer -= dt;
+          if (state.syncTimer <= 0) {
+            fireBothGlasses();
+          }
+        }
+
+        // Substepped circle physics for crisp glass-on-glass collisions
+        const substeps = 4;
+        const subDt = dt / substeps;
+        const [g1, g2] = state.glasses;
+
+        for (let s = 0; s < substeps; s++) {
+          for (const g of state.glasses) {
+            if (!g.launched) continue;
+
+            if (g.falling) {
+              g.fallT += subDt;
+              g.x += g.vx * 0.45 * subDt;
+              g.y += g.vy * 0.45 * subDt;
+              g.rot += g.vrot * subDt;
+              if (!g.shattered && g.fallT >= 0.42) {
+                g.shattered = true;
+                sfx.playShatter();
+                triggerShake(9, 0.24);
+                spawnParticles(g.x, g.y, g.color1, 18, 220);
+                spawnParticles(g.x, g.y, '#ffffff', 14, 240);
+                spawnPopup(g.x, g.y, 'ガシャーン！！', '#ff8fab', 0.9, 17);
+              }
+              continue;
+            }
+
+            const spd = Math.hypot(g.vx, g.vy);
+            g.surface = getSurfaceAt(g.x, g.y);
+            if (spd > 3) {
+              const fric = g.surface === 'ice' ? ICE_FRIC : (g.surface === 'syrup' ? SYRUP_FRIC : BASE_FRIC);
+              const newSpd = Math.max(0, spd - fric * subDt);
+              const ratio = newSpd / spd;
+              g.vx *= ratio;
+              g.vy *= ratio;
+              g.stopped = false;
+            } else {
+              g.vx = 0;
+              g.vy = 0;
+              g.stopped = true;
+            }
+
+            g.x += g.vx * subDt;
+            g.y += g.vy * subDt;
+            g.rot += g.vrot * subDt;
+            g.vrot *= Math.pow(0.15, subDt);
+
+            // Left / right brass rail bounces
+            if (g.x - g.r < -HALF_W) {
+              g.x = -HALF_W + g.r;
+              if (g.vx < 0) {
+                g.vx = -g.vx * 0.74;
+                g.vrot += g.vy * 0.015;
+                sfx.playRail();
+                spawnParticles(-HALF_W + 4, g.y, '#fde68a', 6, 120);
+              }
+            } else if (g.x + g.r > HALF_W) {
+              g.x = HALF_W - g.r;
+              if (g.vx > 0) {
+                g.vx = -g.vx * 0.74;
+                g.vrot -= g.vy * 0.015;
+                sfx.playRail();
+                spawnParticles(HALF_W - 4, g.y, '#fde68a', 6, 120);
+              }
+            }
+
+            // Center bumper collisions
+            for (const b of state.bumpers) {
+              const dx = g.x - b.x;
+              const dy = g.y - b.y;
+              const minD = g.r + b.r;
+              const d = Math.hypot(dx, dy);
+              if (d < minD && d > 0.001) {
+                const nx = dx / d;
+                const ny = dy / d;
+                g.x = b.x + nx * minD;
+                g.y = b.y + ny * minD;
+                const vn = g.vx * nx + g.vy * ny;
+                if (vn < 0) {
+                  g.vx -= 1.88 * vn * nx;
+                  g.vy -= 1.88 * vn * ny;
+                  b.pulse = 1.0;
+                  sfx.playBumper();
+                  triggerShake(4.5, 0.12);
+                  spawnParticles(b.x + nx * b.r, b.y + ny * b.r, '#fef08a', 8, 160);
+                }
+              }
+            }
+
+            // Top / bottom cliff drop-off
+            if (g.y < -HALF_H || g.y > HALF_H) {
+              g.falling = true;
+              g.fallT = 0;
+              g.vrot = (Math.random() < 0.5 ? -1 : 1) * 9;
+              const isKO = g.lastHitBy !== -1 && (state.time - g.lastHitTime) < 3.0;
+              if (isKO) {
+                spawnPopup(g.x, g.y > 0 ? HALF_H - 20 : -HALF_H + 20, '🥊 撃墜！！', '#fde047', 0.95, 20);
+              }
+            }
+          }
+
+          // Elastic glass-on-glass collision!
+          if (!g1.falling && !g2.falling && g1.launched && g2.launched) {
+            const dx = g2.x - g1.x;
+            const dy = g2.y - g1.y;
+            const minD = g1.r + g2.r;
+            const dSq = dx * dx + dy * dy;
+            if (dSq < minD * minD && dSq > 0.0001) {
+              const d = Math.sqrt(dSq);
+              const nx = dx / d;
+              const ny = dy / d;
+              const overlap = (minD - d) * 0.5;
+
+              g1.x -= nx * overlap;
+              g1.y -= ny * overlap;
+              g2.x += nx * overlap;
+              g2.y += ny * overlap;
+
+              const rvx = g2.vx - g1.vx;
+              const rvy = g2.vy - g1.vy;
+              const velAlong = rvx * nx + rvy * ny;
+              if (velAlong < 0) {
+                const rest = 0.92;
+                const imp = -(1 + rest) * velAlong * 0.5;
+                g1.vx -= imp * nx;
+                g1.vy -= imp * ny;
+                g2.vx += imp * nx;
+                g2.vy += imp * ny;
+
+                g1.stopped = false;
+                g2.stopped = false;
+                g1.lastHitBy = 1;
+                g1.lastHitTime = state.time;
+                g2.lastHitBy = 0;
+                g2.lastHitTime = state.time;
+
+                const mx = (g1.x + g2.x) * 0.5;
+                const my = (g1.y + g2.y) * 0.5;
+                const intensity = Math.min(1, Math.abs(velAlong) / 520);
+                sfx.playClink(intensity);
+                triggerShake(4 + intensity * 8, 0.18);
+                spawnParticles(mx, my, '#ffffff', 12, 200);
+                spawnParticles(mx, my, '#fde047', 8, 170);
+                if (intensity > 0.42) {
+                  spawnPopup(mx, my, 'カンッ！！✨', '#fef08a', 0.7, 18);
+                }
+              }
+            }
+          }
+        }
+
+        // Liquid slosh, sliding trails & continuous friction audio
+        let maxSpd = 0;
+        let domSurf = 'wood';
+        for (const g of state.glasses) {
+          g.sloshVx += (-g.sloshX * 140 - g.sloshVx * 8) * dt;
+          g.sloshVy += (-g.sloshY * 140 - g.sloshVy * 8) * dt;
+          g.sloshX = Math.max(-5, Math.min(5, g.sloshX + g.sloshVx * dt));
+          g.sloshY = Math.max(-5, Math.min(5, g.sloshY + g.sloshVy * dt));
+
+          if (g.launched && !g.falling && !g.stopped) {
+            const spd = Math.hypot(g.vx, g.vy);
+            if (spd > maxSpd) { maxSpd = spd; domSurf = g.surface; }
+            if (spd > 90 && Math.random() < dt * 28) {
+              const col = g.surface === 'ice' ? '#bae6fd' : (g.surface === 'syrup' ? '#f59e0b' : 'rgba(255,255,255,0.45)');
+              state.trails.push({ x: g.x + (Math.random() - 0.5) * 14, y: g.y + (Math.random() - 0.5) * 14, r: 2 + Math.random() * 2.5, color: col, life: 0.35, maxLife: 0.35 });
+            }
+          }
+        }
+        sfx.updateSlide(maxSpd / MAX_SPEED, domSurf);
+
+        // Check if both glasses have finished moving / falling
+        const p1Done = g1.falling ? g1.shattered : (g1.launched && g1.stopped);
+        const p2Done = g2.falling ? g2.shattered : (g2.launched && g2.stopped);
+        if (p1Done && p2Done && !state.roundResolved) {
+          state.settleDelay += dt;
+          if (state.settleDelay >= 0.35) {
+            resolveRound();
+          }
+        }
+      }
+
+      /* =====================================================================
+         11. RENDERING
+      ===================================================================== */
+      function roundRect(x, y, w, h, r) {
+        const rad = Math.min(r, w * 0.5, h * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
+      }
+
+      function drawBackground() {
+        const bg = ctx.createRadialGradient(viewW * 0.5, viewH * 0.5, 40, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.78);
+        bg.addColorStop(0, '#240f35');
+        bg.addColorStop(0.65, '#12071c');
+        bg.addColorStop(1, '#08020d');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        for (const b of state.bokeh) {
+          const bx = b.u * viewW;
+          const by = b.v * viewH + Math.sin(state.time * b.spd + b.phase) * 14;
+          ctx.fillStyle = b.color;
+          ctx.globalAlpha = b.alpha;
+          ctx.beginPath(); ctx.arc(bx, by, b.r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawCounter() {
+        // Deep drop shadow underneath counter showing the abyss at top & bottom
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+        ctx.fillRect(-HALF_W - 10, -HALF_H + 14, TABLE_W + 20, TABLE_H - 10);
+
+        // Mahogany wood tabletop
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(-HALF_W, -HALF_H, TABLE_W, TABLE_H);
+        ctx.clip();
+        if (woodCanvas) {
+          ctx.drawImage(woodCanvas, -HALF_W, -HALF_H, TABLE_W, TABLE_H);
+        } else {
+          ctx.fillStyle = '#632c1d';
+          ctx.fillRect(-HALF_W, -HALF_H, TABLE_W, TABLE_H);
+        }
+
+        // Danger cliff gradient zones (Top = P1's goal, Bottom = P2's goal)
+        const topDanger = ctx.createLinearGradient(0, -HALF_H, 0, -HALF_H + 78);
+        topDanger.addColorStop(0, 'rgba(244, 63, 94, 0.42)');
+        topDanger.addColorStop(1, 'rgba(244, 63, 94, 0)');
+        ctx.fillStyle = topDanger;
+        ctx.fillRect(-HALF_W, -HALF_H, TABLE_W, 78);
+
+        const botDanger = ctx.createLinearGradient(0, HALF_H, 0, HALF_H - 78);
+        botDanger.addColorStop(0, 'rgba(56, 189, 248, 0.42)');
+        botDanger.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = botDanger;
+        ctx.fillRect(-HALF_W, HALF_H - 78, TABLE_W, 78);
+
+        // Crisp subtle inlaid gold center line & medallion
+        ctx.strokeStyle = 'rgba(253, 230, 138, 0.22)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 8]);
+        ctx.beginPath(); ctx.moveTo(-HALF_W, 0); ctx.lineTo(HALF_W, 0); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.stroke();
+
+        // Ruler distance tick marks near top & bottom drop-offs (2cm, 5cm, 10cm)
+        ctx.font = '800 9px "M PLUS Rounded 1c", sans-serif';
+        ctx.fillStyle = 'rgba(255, 240, 210, 0.55)';
+        ctx.strokeStyle = 'rgba(255, 240, 210, 0.38)';
+        ctx.lineWidth = 1.4;
+        [2, 5, 10].forEach((cm) => {
+          const dy = cm * PX_PER_CM;
+          ctx.beginPath();
+          ctx.moveTo(-HALF_W + 4, -HALF_H + dy); ctx.lineTo(-HALF_W + 18, -HALF_H + dy);
+          ctx.moveTo(HALF_W - 18, -HALF_H + dy); ctx.lineTo(HALF_W - 4, -HALF_H + dy);
+          ctx.stroke();
+          ctx.textAlign = 'left';
+          ctx.fillText(`${cm}cm`, -HALF_W + 21, -HALF_H + dy + 3);
+          ctx.beginPath();
+          ctx.moveTo(-HALF_W + 4, HALF_H - dy); ctx.lineTo(-HALF_W + 18, HALF_H - dy);
+          ctx.moveTo(HALF_W - 18, HALF_H - dy); ctx.lineTo(HALF_W - 4, HALF_H - dy);
+          ctx.stroke();
+          ctx.textAlign = 'right';
+          ctx.fillText(`${cm}cm`, HALF_W - 21, HALF_H - dy + 3);
+        });
+
+        // Surface hazard patches (Ice & Syrup)
+        for (const z of state.zones) {
+          ctx.save();
+          ctx.translate(z.x, z.y);
+          ctx.rotate(z.rot);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, z.rx, z.ry, 0, 0, Math.PI * 2);
+          if (z.type === 'ice') {
+            ctx.fillStyle = 'rgba(125, 211, 252, 0.42)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(224, 242, 254, 0.78)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.beginPath(); ctx.ellipse(-z.rx * 0.28, -z.ry * 0.25, z.rx * 0.26, z.ry * 0.14, -0.3, 0, Math.PI * 2); ctx.fill();
+            ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('🧊', 0, 1);
+          } else {
+            ctx.fillStyle = 'rgba(217, 119, 6, 0.68)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(254, 240, 138, 0.38)';
+            ctx.beginPath(); ctx.ellipse(-z.rx * 0.25, -z.ry * 0.22, z.rx * 0.24, z.ry * 0.13, -0.3, 0, Math.PI * 2); ctx.fill();
+            ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('🍯', 0, 1);
+          }
+          ctx.restore();
+        }
+
+        // Launch pad coaster marks
+        ctx.strokeStyle = 'rgba(255, 224, 178, 0.28)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(state.glasses[0] && !state.glasses[0].launched ? state.glasses[0].x : 0, 192, 29, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(state.glasses[1] && !state.glasses[1].launched ? state.glasses[1].x : 0, -192, 29, 0, Math.PI * 2); ctx.stroke();
+
+        // Subtle overhead glass gloss vignette
+        const sheen = ctx.createLinearGradient(-HALF_W, 0, HALF_W, 0);
+        sheen.addColorStop(0, 'rgba(0,0,0,0.22)');
+        sheen.addColorStop(0.2, 'rgba(255,255,255,0.06)');
+        sheen.addColorStop(0.5, 'rgba(255,255,255,0.02)');
+        sheen.addColorStop(0.8, 'rgba(255,255,255,0.06)');
+        sheen.addColorStop(1, 'rgba(0,0,0,0.22)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(-HALF_W, -HALF_H, TABLE_W, TABLE_H);
+
+        ctx.restore(); // End tabletop clip
+
+        // Glowing drop-off cliff edge stripes (Top & Bottom)
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#fb7185';
+        ctx.beginPath(); ctx.moveTo(-HALF_W, -HALF_H); ctx.lineTo(HALF_W, -HALF_H); ctx.stroke();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.beginPath(); ctx.moveTo(-HALF_W, HALF_H); ctx.lineTo(HALF_W, HALF_H); ctx.stroke();
+
+        // Brass side bumper rails (Left & Right)
+        const railGradL = ctx.createLinearGradient(-HALF_W - 10, 0, -HALF_W, 0);
+        railGradL.addColorStop(0, '#78350f');
+        railGradL.addColorStop(0.5, '#fde68a');
+        railGradL.addColorStop(1, '#b45309');
+        ctx.fillStyle = railGradL;
+        roundRect(-HALF_W - 9, -HALF_H - 2, 10, TABLE_H + 4, 4);
+        ctx.fill();
+
+        const railGradR = ctx.createLinearGradient(HALF_W - 1, 0, HALF_W + 9, 0);
+        railGradR.addColorStop(0, '#b45309');
+        railGradR.addColorStop(0.5, '#fde68a');
+        railGradR.addColorStop(1, '#78350f');
+        ctx.fillStyle = railGradR;
+        roundRect(HALF_W - 1, -HALF_H - 2, 10, TABLE_H + 4, 4);
+        ctx.fill();
+
+        // Cliff edge warning labels outside the counter
+        ctx.font = '900 10px "M PLUS Rounded 1c", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(253, 164, 175, 0.78)';
+        ctx.fillText('▲ ワインのゴール（落ちたらアウト！） ▲', 0, -HALF_H - 10);
+
+        ctx.save();
+        ctx.translate(0, HALF_H + 14);
+        if (state.mode === '2p') ctx.rotate(Math.PI);
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.78)';
+        ctx.fillText('▲ カクテルのゴール（落ちたらアウト！） ▲', 0, 0);
+        ctx.restore();
+      }
+
+      function drawGlass(g) {
+        if (g.shattered) return;
+        const fallScale = g.falling ? Math.max(0.25, 1 - g.fallT * 1.45) : 1;
+        const fallAlpha = g.falling ? Math.max(0, 1 - g.fallT * 1.7) : 1;
+
+        ctx.save();
+        ctx.translate(g.x, g.y);
+        ctx.globalAlpha = fallAlpha;
+        ctx.scale(fallScale, fallScale);
+
+        // Contact shadow
+        if (!g.falling) {
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+          ctx.beginPath(); ctx.arc(3, 5, g.r * 1.02, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Subtle pulse ring when waiting for player's flick
+        if (state.phase === 'playing' && !g.launched && !g.ready && !(state.mode === '1p' && g.idx === 1)) {
+          const p = 0.5 + 0.5 * Math.sin(state.time * 6);
+          ctx.strokeStyle = g.idx === 0 ? `rgba(253, 164, 175, ${0.4 + p * 0.45})` : `rgba(125, 211, 252, ${0.4 + p * 0.45})`;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(0, 0, g.r + 7 + p * 5, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        // Locked-in READY ring (hides aim direction so opponent can't peek!)
+        if (state.phase === 'playing' && g.ready && !g.launched) {
+          const p = state.syncActive ? 1.0 : (0.55 + 0.45 * Math.sin(state.time * 10));
+          ctx.strokeStyle = state.syncActive ? '#fde047' : `rgba(110, 231, 183, ${p})`;
+          ctx.lineWidth = state.syncActive ? 4.2 : 3.2;
+          ctx.beginPath(); ctx.arc(0, 0, g.r + (state.syncActive ? 11 : 9), 0, Math.PI * 2); ctx.stroke();
+        }
+
+        // Thick crystal outer rim
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.beginPath(); ctx.arc(0, 0, g.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.lineWidth = 2.8;
+        ctx.stroke();
+
+        // Inner liquid (sloshes slightly with acceleration!)
+        ctx.save();
+        ctx.beginPath(); ctx.arc(0, 0, g.r - 3.5, 0, Math.PI * 2); ctx.clip();
+        const lGrad = ctx.createRadialGradient(-5 + g.sloshX, -5 + g.sloshY, 2, g.sloshX, g.sloshY, g.r);
+        lGrad.addColorStop(0, g.color1);
+        lGrad.addColorStop(1, g.color2);
+        ctx.fillStyle = lGrad;
+        ctx.fillRect(-g.r, -g.r, g.r * 2, g.r * 2);
+
+        // Floating ice cube + garnish (cherry or lime wheel)
+        ctx.rotate(g.rot);
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.58)';
+        roundRect(-9, -7, 11, 11, 2.5);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        if (g.garnish === 'cherry') {
+          ctx.fillStyle = '#e11d48';
+          ctx.beginPath(); ctx.arc(6, 5, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.6)';
+          ctx.beginPath(); ctx.arc(4.5, 3.5, 1.8, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = '#bef264';
+          ctx.beginPath(); ctx.arc(6, 5, 6.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#65a30d';
+          ctx.beginPath(); ctx.arc(6, 5, 4.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+
+        // Glossy top-left glass reflection arc
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, 0, g.r - 2.5, Math.PI * 1.1, Math.PI * 1.48);
+        ctx.stroke();
+
+        // "READY ✓" label while waiting for opponent to lock in
+        if (state.phase === 'playing' && g.ready && !g.launched) {
+          ctx.save();
+          ctx.translate(0, g.idx === 0 ? g.r + 22 : -g.r - 20);
+          if (state.mode === '2p' && g.idx === 1) ctx.rotate(Math.PI);
+          ctx.font = '900 12px "M PLUS Rounded 1c", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 3.8;
+          ctx.strokeStyle = '#12061c';
+          const label = state.syncActive ? 'GO!' : 'READY ✓';
+          ctx.strokeText(label, 0, 0);
+          ctx.fillStyle = state.syncActive ? '#fde047' : '#6ee7b7';
+          ctx.fillText(label, 0, 0);
+          ctx.restore();
+        }
+
+        // Small distance tag next to glass once stopped during round result
+        if (state.roundPhase === 'result' && g.remCm !== null) {
+          ctx.save();
+          ctx.translate(0, g.idx === 0 ? g.r + 16 : -g.r - 12);
+          if (state.mode === '2p' && g.idx === 1) ctx.rotate(Math.PI);
+          ctx.font = '900 13px "M PLUS Rounded 1c", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 3.8;
+          ctx.strokeStyle = '#12061c';
+          const txt = `${g.remCm.toFixed(1)}cm`;
+          ctx.strokeText(txt, 0, 0);
+          ctx.fillStyle = g.remCm <= 1.2 ? '#fde047' : '#ffffff';
+          ctx.fillText(txt, 0, 0);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function drawDragGuides() {
+        const diff = getDiff();
+        state.drags.forEach((d) => {
+          const g = state.glasses[d.idx];
+          if (!g || g.launched || g.ready) return;
+          const dx = d.startX - d.curX;
+          const dy = d.startY - d.curY;
+          const pull = Math.hypot(dx, dy);
+          if (pull < MIN_PULL) return;
+
+          const clamped = Math.min(MAX_PULL, pull);
+          const ratio = (clamped - MIN_PULL) / (MAX_PULL - MIN_PULL);
+          const nx = dx / pull;
+          const ny = dy / pull;
+
+          // Power-tinted color: emerald -> gold -> crimson
+          const col = ratio < 0.48 ? '#6ee7b7' : (ratio < 0.8 ? '#fde047' : '#fb7185');
+
+          // Dotted forward aim trajectory preview
+          const guideLen = (48 + ratio * 155) * diff.aimGuideLen;
+          ctx.save();
+          ctx.setLineDash([6, 6]);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 3.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(g.x + nx * (g.r + 4), g.y + ny * (g.r + 4));
+          ctx.lineTo(g.x + nx * (g.r + guideLen), g.y + ny * (g.r + guideLen));
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Aim arrowhead
+          const ax = g.x + nx * (g.r + guideLen);
+          const ay = g.y + ny * (g.r + guideLen);
+          const ang = Math.atan2(ny, nx);
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(ax - Math.cos(ang - 0.5) * 11, ay - Math.sin(ang - 0.5) * 11);
+          ctx.lineTo(ax - Math.cos(ang + 0.5) * 11, ay - Math.sin(ang + 0.5) * 11);
+          ctx.closePath();
+          ctx.fill();
+
+          // Power ring gauge around the glass
+          ctx.beginPath();
+          ctx.arc(g.x, g.y, g.r + 10, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * ratio);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 4;
+          ctx.stroke();
+
+          // Percentage readout
+          ctx.save();
+          ctx.translate(g.x - nx * 44, g.y - ny * 44);
+          if (state.mode === '2p' && g.idx === 1) ctx.rotate(Math.PI);
+          ctx.font = '900 12px "M PLUS Rounded 1c", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = '#12061c';
+          const pct = `${Math.round(ratio * 100)}%`;
+          ctx.strokeText(pct, 0, 4);
+          ctx.fillStyle = col;
+          ctx.fillText(pct, 0, 4);
+          ctx.restore();
+
+          ctx.restore();
+        });
+      }
+
+      function render() {
+        const { cx, cy, scale } = getLayout();
+
+        let sx = 0;
+        let sy = 0;
+        if (state.shakeTime > 0) {
+          sx = (Math.random() - 0.5) * state.shakeMag * 2;
+          sy = (Math.random() - 0.5) * state.shakeMag * 2;
+        }
+
+        ctx.save();
+        ctx.translate(sx, sy);
+
+        drawBackground();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+
+        // 1. Bar Counter & Hazards
+        drawCounter();
+
+        // 2. Sliding trails
+        for (const tr of state.trails) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, tr.life / tr.maxLife);
+          ctx.fillStyle = tr.color;
+          ctx.beginPath(); ctx.arc(tr.x, tr.y, tr.r, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        // 3. Center bumpers (nut dishes!)
+        for (const b of state.bumpers) {
+          const s = 1 + b.pulse * 0.28;
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.scale(s, s);
+          ctx.fillStyle = 'rgba(0,0,0,0.4)';
+          ctx.beginPath(); ctx.arc(2, 4, b.r, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fde68a';
+          ctx.strokeStyle = '#78350f';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#d97706';
+          ctx.beginPath(); ctx.arc(0, 0, b.r * 0.68, 0, Math.PI * 2); ctx.fill();
+          ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('🥜', 0, 1);
+          ctx.restore();
+        }
+
+        // 4. Measurement dashed lines from stopped glasses to target edge on round end
+        if (state.roundPhase === 'result') {
+          for (const g of state.glasses) {
+            if (g.falling) continue;
+            ctx.save();
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = g.idx === 0 ? '#fda4af' : '#7dd3fc';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(g.x, g.y);
+            ctx.lineTo(g.x, g.targetEdgeY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+          }
+        }
+
+        // 5. Slingshot Aim Guides
+        drawDragGuides();
+
+        // 6. Glasses
+        for (const g of state.glasses) drawGlass(g);
+
+        // 7. Quick "せーの…" callout right before simultaneous release
+        if (state.phase === 'playing' && state.syncActive) {
+          const t = 1 - Math.max(0, state.syncTimer / SYNC_BEAT_SEC);
+          const popScale = 0.85 + Math.sin(t * Math.PI) * 0.28;
+          ctx.save();
+          ctx.scale(popScale, popScale);
+          ctx.font = '900 22px "M PLUS Rounded 1c", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = '#12061c';
+          ctx.strokeText('せーの…！', 0, 0);
+          ctx.fillStyle = '#fde047';
+          ctx.fillText('せーの…！', 0, 0);
+          ctx.restore();
+        }
+
+        // 8. Quick "引っ張ってセット！" hint on Round 1 before locking in
+        if (state.phase === 'playing' && state.round === 1 && state.roundPhase === 'play') {
+          const g1 = state.glasses[0];
+          const p1Dragging = [...state.drags.values()].some((d) => d.idx === 0);
+          if (g1 && !g1.launched && !g1.ready && !p1Dragging) {
+            ctx.save();
+            ctx.font = '900 12px "M PLUS Rounded 1c", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = 'rgba(254, 240, 138, 0.92)';
+            ctx.fillText('⬇ 下に引っ張ってセット！', g1.x, g1.y + 48);
+            ctx.restore();
+          }
+          if (state.mode === '2p') {
+            const g2 = state.glasses[1];
+            const p2Dragging = [...state.drags.values()].some((d) => d.idx === 1);
+            if (g2 && !g2.launched && !g2.ready && !p2Dragging) {
+              ctx.save();
+              ctx.translate(g2.x, g2.y - 48);
+              ctx.rotate(Math.PI);
+              ctx.font = '900 12px "M PLUS Rounded 1c", sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillStyle = 'rgba(186, 230, 253, 0.92)';
+              ctx.fillText('⬇ 下に引っ張ってセット！', 0, 0);
+              ctx.restore();
+            }
+          }
+        }
+
+        // 9. Particles
+        for (const p of state.particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        // 10. Popups
+        for (const pop of state.popups) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, (pop.life / pop.maxLife) * 1.4));
+          ctx.font = `900 ${pop.size}px "M PLUS Rounded 1c", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#12061c';
+          ctx.strokeText(pop.text, pop.x, pop.y);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, pop.x, pop.y);
+          ctx.restore();
+        }
+
+        ctx.restore(); // End world transform
+        ctx.restore(); // End shake
+      }
+
+      /* =====================================================================
+         12. MULTI-TOUCH INPUT, RESIZE & CLIPBOARD SHARE
+      ===================================================================== */
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        canvas.width = Math.round(viewW * dpr);
+        canvas.height = Math.round(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.phase !== 'playing' || state.roundPhase !== 'play') return;
+        e.preventDefault();
+        sfx.init();
+        const pt = screenToWorld(e.clientX, e.clientY);
+
+        // Assign pointer to P1 (bottom) or P2 (top, only in 2P mode)
+        let idx = pt.y >= 0 ? 0 : 1;
+        if (state.mode === '1p') idx = 0;
+
+        const g = state.glasses[idx];
+        if (!g || g.launched || g.ready) return;
+        for (const d of state.drags.values()) {
+          if (d.idx === idx) return;
+        }
+
+        state.drags.set(e.pointerId, { idx, startX: pt.x, startY: pt.y, curX: pt.x, curY: pt.y });
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const d = state.drags.get(e.pointerId);
+        if (!d) return;
+        const pt = screenToWorld(e.clientX, e.clientY);
+        d.curX = pt.x;
+        d.curY = pt.y;
+      });
+
+      function releasePointer(e, shouldQueue) {
+        const d = state.drags.get(e.pointerId);
+        if (!d) return;
+        state.drags.delete(e.pointerId);
+        if (!shouldQueue || state.phase !== 'playing' || state.roundPhase !== 'play') return;
+
+        const dx = d.startX - d.curX;
+        const dy = d.startY - d.curY;
+        const pull = Math.hypot(dx, dy);
+        if (pull < MIN_PULL) return; // Tiny tap cancels cleanly so player can re-aim
+
+        const clamped = Math.min(MAX_PULL, pull);
+        const ratio = (clamped - MIN_PULL) / (MAX_PULL - MIN_PULL);
+        const speed = 150 + ratio * (MAX_SPEED - 150);
+        queueShot(d.idx, (dx / pull) * speed, (dy / pull) * speed);
+      }
+
+      canvas.addEventListener('pointerup', (e) => releasePointer(e, true));
+      canvas.addEventListener('pointercancel', (e) => releasePointer(e, false));
+
+      window.addEventListener('keydown', (e) => {
+        if ((e.code === 'Space' || e.code === 'Enter') && (state.phase === 'start' || state.phase === 'gameover')) {
+          e.preventDefault();
+          sfx.init();
+          startMatch();
+        }
+      });
+
+      modeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sfx.init();
+          state.mode = btn.dataset.mode;
+          modeButtons.forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
+        });
+      });
+
+      diffButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sfx.init();
+          const diff = DIFFICULTIES[btn.dataset.diff] || DIFFICULTIES.hard;
+          state.diffId = diff.id;
+          diffButtons.forEach((b) => b.classList.toggle('active', b.dataset.diff === diff.id));
+          diffDescEl.textContent = diff.desc;
+        });
+      });
+
+      btnStart.addEventListener('click', () => { sfx.init(); startMatch(); });
+      btnRetry.addEventListener('click', () => { sfx.init(); startMatch(); });
+
+      function returnToSetup() {
+        state.phase = 'start';
+        state.drags.clear();
+        state.syncActive = false;
+        sfx.updateSlide(0, 'wood');
+        hudP1Wrap.classList.add('hidden');
+        hudP2Wrap.classList.add('hidden');
+        shotClockEl.classList.add('hidden');
+        roundBannerEl.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+        loadRecords();
+        startOverlay.classList.remove('hidden');
+      }
+
+      btnHome.addEventListener('click', () => { sfx.init(); returnToSetup(); });
+      btnBackSetup.addEventListener('click', () => { sfx.init(); returnToSetup(); });
+
+      btnSound.addEventListener('click', () => {
+        const on = sfx.toggle();
+        soundIconEl.textContent = on ? '🔊' : '🔇';
+      });
+
+      btnShare.addEventListener('click', () => {
+        const diff = getDiff();
+        const is2P = state.mode === '2p';
+        const modeLabel = is2P ? '2人対戦' : `vs CPU（${diff.label}${diff.emoji}）`;
+        const winText = is2P
+          ? (state.winnerIdx === 0 ? '🍷 1Pの優勝！' : '🍸 2Pの優勝！')
+          : (state.winnerIdx === 0 ? '🍷 あなたの勝利！' : '🍸 CPUの勝利…');
+        const cmText = Number.isFinite(state.matchBestCm) ? `${state.matchBestCm.toFixed(1)}cm` : '--';
+        const isPublic = /^https?:\/\//i.test(location.href) && !/usercontent\.goog|googleusercontent/i.test(location.hostname);
+        const urlLine = isPublic ? `\n${location.href}` : '';
+        const text = `🍸 グラス・チキンレース｜${modeLabel}\n${winText}（${state.scores[0]} - ${state.scores[1]}）\n🎯 試合最接近：${cmText} / 🥊 撃墜KO：${state.koCount}回${urlLine}`;
+
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('📋 コピーしたよ！LINEに貼ってね');
+        } catch (_) {
+          showToast('コピーできませんでした');
+        }
+      });
+
+      window.addEventListener('resize', resize);
+
+      /* =====================================================================
+         13. BOOTSTRAP
+      ===================================================================== */
+      let lastTs = 0;
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.033, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      window.onload = () => {
+        resize();
+        buildWoodTexture();
+        initBokeh();
+        loadRecords();
+        // Prepare showcase glasses on start screen
+        state.glasses = [createGlass(0, -52), createGlass(1, 52)];
+        generateHazards(1);
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
